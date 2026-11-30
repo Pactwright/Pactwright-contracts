@@ -15,8 +15,8 @@
 
 <p align="center">
   <a href="https://pactwright.github.io/docs/"><strong>Documentation</strong></a> ·
-  <a href="#-quick-start"><strong>Quick start</strong></a> ·
-  <a href="#-benchmarks"><strong>Evidence</strong></a> ·
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#benchmarks"><strong>Evidence</strong></a> ·
   <a href="https://github.com/Pactwright/Pactwright-studio/releases/download/v0.1.0-rc.1/brag.mp4"><strong>Watch Film (1080p)</strong></a>
 </p>
 
@@ -26,14 +26,14 @@
   </a>
 </p>
 
-> 🔊 **Turn sound on.** [Download or watch the full film (1080p, 60 fps, with music & sound)](https://github.com/Pactwright/Pactwright-studio/releases/download/v0.1.0-rc.1/brag.mp4)  
+> [Watch the full film (1080p, 60 fps, with music and sound)](https://github.com/Pactwright/Pactwright-studio/releases/download/v0.1.0-rc.1/brag.mp4)  
 > *One agent, four purchases, four different endings on Stellar testnet: paid pro rata for 3 of 4 pages, refunded for a tortilla recipe, refunded when nobody answered, and half refunded after a dispute.*
 
 > [!IMPORTANT]
 > **Testnet only, not audited.** The `pact` contract is live on Stellar testnet and every number
 > below links to a real transaction or to the file that recorded it. Nothing here is on mainnet, and
 > no external audit has been performed; do not use it with real funds until the audit (ROADMAP
-> P8-01). The safest first read is [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md).
+> P8-01). Start with [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md).
 
 | | |
 |---|---|
@@ -47,70 +47,70 @@
 | Design | [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [15 ADRs](docs/adr/) |
 | License | [MIT](LICENSE), with every third-party license listed |
 
-### 🎯 Hackathon Scale-Path Goals (PRD §9)
+### Hackathon scale-path goals (PRD §9)
 
 Pre-declared targets for the Stellar Hackathon Scale path:
-1. **First M2 pact settled on mainnet**: Settle the first verifiable AI agent purchase on Stellar mainnet post-audit.
-2. **Autonomous buyer dispute & escrow recovery**: An AI agent buys compute/data through MCP, receives a cryptographic DENY, and recovers its locked escrow on stage without human or seller intervention.
-3. **Metered pay-per-minute demo**: Live dynamic streaming settlement using signed `UsageVoucher`s with Pollar principal funding and Vespi budget approval.
+1. Settle the first M2 pact on Stellar mainnet, after the audit.
+2. An AI agent buys compute or data through MCP, receives a signed DENY, and recovers its escrow on stage with no human or seller involved.
+3. A metered pay-per-minute demo: live settlement from signed `UsageVoucher`s, with Pollar principal funding and Vespi budget approval.
 
-## 📖 Overview
+## Overview
 
 This repository is the on-chain half of Pactwright: the `pact` Soroban escrow contract for
-purchases an AI agent makes. The buyer locks a cap. A verifier's signed verdict — or, for metered
-services, the buyer's own signed usage — decides how much the seller gets. The rest returns to the
+purchases an AI agent makes. The buyer locks a cap. A verifier's signed verdict decides how much the
+seller gets; for metered services the buyer's own signed usage does. The rest returns to the
 buyer. No admin can move those funds, and no counterparty's cooperation is required to get money
 back once a verdict says DENY.
 
 AI agents already buy things on their own: an API call, a translated document, a dataset, minutes of
 compute. On Stellar they can already pay with [x402](https://developers.stellar.org/docs/build/agentic-payments/x402):
-the seller answers `402 Payment Required`, the agent pays in USDC and retries. That covers *paying*.
-It does not cover what happens when the purchase goes wrong, and an agent has no one to call. So the
-rules for getting money back have to be inside the payment itself. That is what a pact is.
+the seller answers `402 Payment Required`, the agent pays in USDC and retries. That covers paying.
+It does not cover a purchase that goes wrong, and an agent has no one to call, so the rules for
+getting money back have to be inside the payment itself. A pact is those rules.
 
-This README and [docs/OVERVIEW.md](docs/OVERVIEW.md) describe what this repo actually contains and actually proves: the contract and its API,
+This README and [docs/OVERVIEW.md](docs/OVERVIEW.md) describe what this repo contains and proves: the contract and its API,
 the invariants and test vectors that pin its behaviour, the cost limits enforced in CI and measured
-on real transactions, and the testnet evidence. **What is not real here:** there is no mainnet
-deployment, no audit report, and no M1 `upto` mode — the lighter M0 refund mode is real, but it
-lives in the seller's middleware, not in this contract. Full documentation lives at
+on real transactions, and the testnet evidence. There is no mainnet deployment, no audit report
+and no M1 `upto` mode. The lighter M0 refund mode exists, but it lives in the seller's middleware.
+Full documentation is at
 [pactwright.github.io/docs](https://pactwright.github.io/docs/).
 
 The SDK, seller middleware and verifier live in
 [Pactwright-Kit](https://github.com/Pactwright/Pactwright-Kit); pact pages and receipt anchoring live
 in [Pactwright-studio](https://github.com/Pactwright/Pactwright-studio).
 
-### 🏗️ Architecture
+### Architecture
 
 The workspace has three crates, a vendored dependency and the scripts that bind them together, all
 in one repo:
 
-1. **`contracts/pact` — the escrow contract** ([manifest](contracts/pact/Cargo.toml), `publish = false`)
+1. `contracts/pact`, the escrow contract ([manifest](contracts/pact/Cargo.toml), `publish = false`)
    - Nine entrypoints: `open`, `record_verdict`, `settle`, `close_meter`, `release`, `set_verifier`,
      `get_pact`, `get_config`, `extend_pact_ttl`, plus the deploy-time `__constructor`.
    - `lifecycle.rs` moves USDC through the Stellar Asset Contract and enforces the two deadlines;
      `verdict.rs` and `meter.rs` verify ed25519 signatures; `hashing.rs` is the only place a hash is
      computed.
    - Amounts are `i128` stroops; every failure aborts with a named `panic_with_error!` code.
-2. **`test-vectors/` — the source of truth for every hash** ([README](test-vectors/README.md))
+2. `test-vectors/`, the source of truth for every hash ([README](test-vectors/README.md))
    - Eight vector files, generated from the contract's own hashing code by `scripts/gen_vectors.sh`
      and never edited by hand; `cargo test` fails when a committed file drifts from the code.
      The one documented exception is `condition_hash.json`, which comes from the Kit's canonical-JSON
      hashing (ADR-015) and is treated as opaque bytes here.
    - The same files are consumed by the TypeScript SDK in Pactwright-Kit, so both implementations are
      pinned to one encoding.
-3. **`tools/pact-sign` — off-chain signing** ([manifest](tools/pact-sign/Cargo.toml))
+3. `tools/pact-sign`, off-chain signing ([manifest](tools/pact-sign/Cargo.toml))
    - Produces pact IDs, verdict attestations and usage vouchers using the contract crate as a library,
      so a test signature and an on-chain-verifiable signature come from the same code path.
-4. **`contracts/testutils` and `vendor/wasm` — real counterparties in tests** ([`SHA256SUMS`](vendor/wasm/SHA256SUMS))
+4. `contracts/testutils` and `vendor/wasm`, real counterparties in tests ([`SHA256SUMS`](vendor/wasm/SHA256SUMS))
    - Pinned, hash-checked Accensa `ReceiptAnchor` and `RefundVault` v0.2.0 WASMs, used in integration
      tests so receipts are verified against the contract that will check them in production.
-5. **`scripts/` and `.github/workflows/` — the two cost tiers**
-   - `scripts/build.sh` prints the WASM hash — the same sha256 the on-chain deployment carries, which
+5. `scripts/` and `.github/workflows/`, the two cost tiers
+   - `scripts/build.sh` prints the WASM hash, the same sha256 the on-chain deployment carries and
      [DEPLOYMENTS.md](DEPLOYMENTS.md) records; `scripts/bench-testnet.sh` runs every entrypoint as a
      real testnet transaction, and `--check` fails the run when a recorded limit in
      [budget.toml](budget.toml) is exceeded.
 
-## 📊 Benchmarks
+## Benchmarks
 
 Measured cost per call, locally and in real testnet transactions: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
@@ -139,15 +139,15 @@ The Kit's own hashing produced each `pact_id`, and the contract accepted the Kit
 | **Dispute refund** | dispute-1: 2 of 4 pages, 0.5 refunded | RefundVault.refund (dispute-1) | [`a191a000…`](https://stellar.expert/explorer/testnet/tx/a191a000f7920f2fff9839bbccceeeca35c82fce29a5e46510fd3db1bcdf2ff0) |
 
 These fourteen hashes are recorded in the Kit repository's
-[testnet evidence](https://github.com/Pactwright/Pactwright-Kit#-testnet-evidence), not in this repo;
+[testnet evidence](https://github.com/Pactwright/Pactwright-Kit#testnet-evidence), not in this repo;
 this table links them. The model's reading of each delivery in that run was a fixture (the rules
 decide), and the payments were direct. The facilitator's x402 `pact` scheme has since been
 [merged into Accensa's facilitator](https://github.com/accensa/x402-facilitator-stellar/pull/651) and
 hosted on testnet, and the Kit's testnet run now also opens a pact through it; a verdict from the
 hosted verifier, with its real model, has been accepted by this contract
-([evidence](https://github.com/Pactwright/Pactwright-Kit#-testnet-evidence)).
+([evidence](https://github.com/Pactwright/Pactwright-Kit#testnet-evidence)).
 
-## ⚙️ Supported Versions & Compatibility
+## Supported versions and compatibility
 
 Testnet only, pre-1.0. What "supported" means for this repo, and the version policy, is in [docs/OVERVIEW.md](docs/OVERVIEW.md#what-supported-means-here).
 
@@ -165,14 +165,14 @@ Testnet only, pre-1.0. What "supported" means for this repo, and the version pol
 | Future `soroban-sdk` / protocol upgrades | > 28 | Untested | Budget baselines must be re-measured on upgrade (XC-04, runbook). |
 | Stellar protocol number | not recorded here | Untested | This repo states no protocol version; the SDK pin is the only compatibility statement. |
 | Stellar testnet | `CDUXJJUN…MFEV6` | Supported | Deployed 2026-10-28; every entrypoint exercised by real transactions. Verified by hand and by the manual `bench-testnet.yml`, not by a push gate. |
-| Stellar pubnet / mainnet | — | Not implemented | Follows the audit (P8-03); `deployments/pubnet.env` holds empty inputs only. |
-| M2 escrow mode (this contract) | — | Supported | Verdict, metered, deadline and release paths tested in `ci.yml` and on-chain. |
-| M0 exact-refund mode | — | Not implemented | Lives in Pactwright-Kit seller middleware and the Accensa `RefundVault`. |
-| M1 `upto` partial-payment mode | — | Not implemented | Deliberately excluded; Pactwright ships two modes only (AGENTS.md §3). |
+| Stellar pubnet / mainnet | n/a | Not implemented | Follows the audit (P8-03); `deployments/pubnet.env` holds empty inputs only. |
+| M2 escrow mode (this contract) | n/a | Supported | Verdict, metered, deadline and release paths tested in `ci.yml` and on-chain. |
+| M0 exact-refund mode | n/a | Not implemented | Lives in Pactwright-Kit seller middleware and the Accensa `RefundVault`. |
+| M1 `upto` partial-payment mode | n/a | Not implemented | Deliberately excluded; Pactwright ships two modes only (AGENTS.md §3). |
 | Facilitator x402 `pact` scheme | hosted on testnet | Untested | Merged upstream and exercised in Pactwright-Kit's CI, not this repo's. |
 | TypeScript SDK parity (`@pactwright/core`) | via `test-vectors/` | Untested | The vectors live here and `cargo test` asserts them; the SDK's matching assertions run in Pactwright-Kit's CI. |
 
-## 🚀 Quick Start
+## Quick start
 
 ### 1. Installation
 
@@ -186,7 +186,7 @@ cargo test --workspace   # 90 tests, measured 2026-10-30: contract, fuzzing, int
 ```
 
 Building the deployed artifact needs [stellar CLI](https://developers.stellar.org/docs/tools/cli)
-28.1.0 — the same release CI installs:
+28.1.0, the same release CI installs:
 
 ```bash
 scripts/build.sh         # builds the WASM and prints its sha256
@@ -194,25 +194,25 @@ cargo --version          # the rust 1.98.1 pin comes from rust-toolchain.toml
 ```
 
 > [!NOTE]
-> No crate in this workspace is published to crates.io — `publish = false` in all three manifests.
+> No crate in this workspace is published to crates.io (`publish = false` in all three manifests).
 > Install from source as above, or take the WASM, TypeScript bindings and test vectors from the
 > [v0.1.0-rc.1 release](https://github.com/Pactwright/Pactwright-contracts/releases/tag/v0.1.0-rc.1),
 > which CI builds from this repo's [`release.yml`](.github/workflows/release.yml).
 
 ### 2. Configuration
 
-Three files carry the settings a reader actually needs to know about:
+Three files hold the settings:
 
 | File | What it configures |
 |---|---|
 | [`rust-toolchain.toml`](rust-toolchain.toml) | The Rust version and `wasm32v1-none` target every build uses. |
 | [`budget.toml`](budget.toml) | Shared Tollcraft config: target `network`, signing `source` identity, and the Tier B instruction/byte limits each entrypoint may not exceed. Limits are measured × 1.15, rounded up. |
-| [`deployments/testnet.env`](deployments/testnet.env) | Testnet contract IDs, WASM hashes, token, verifier key and `max_pact_ledgers`. Written by `scripts/deploy.sh`; public values only — secrets stay in the stellar CLI keystore. |
+| [`deployments/testnet.env`](deployments/testnet.env) | Testnet contract IDs, WASM hashes, token, verifier key and `max_pact_ledgers`. Written by `scripts/deploy.sh`; public values only; secrets stay in the stellar CLI keystore. |
 
-The `[profile.release]` block in [Cargo.toml](Cargo.toml) is a measurement input, not cosmetics:
+The `[profile.release]` block in [Cargo.toml](Cargo.toml) affects the measurements:
 `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"` and `overflow-checks = true`
-change the WASM that gets deployed and measured. Figures produced under a different profile are a
-different build and are not comparable to the numbers in this README.
+change the WASM that gets deployed and measured. Figures produced under a different profile come
+from a different build and are not comparable to the numbers in this README.
 
 Deploying a testnet instance of your own:
 
@@ -252,12 +252,10 @@ scripts/check_vendor_hashes.sh
 
 More scripts (benchmarks, bindings, release assets, vectors) are listed in [docs/OVERVIEW.md](docs/OVERVIEW.md#scripts).
 
-## 🤝 Community & Maintainers
+## Community and maintainers
 
-Join the discussion and get support:
-
-- **Discord**: [discord.gg/4WFU6fwPe](https://discord.gg/4WFU6fwPe)
-- **Telegram**: [t.me/Pactwright](https://t.me/Pactwright)
+- Discord: [discord.gg/4WFU6fwPe](https://discord.gg/4WFU6fwPe)
+- Telegram: [t.me/Pactwright](https://t.me/Pactwright)
 - Issues and task work: [Pactwright-contracts issues](https://github.com/Pactwright/Pactwright-contracts/issues)
   (pick one labelled `Stellar Wave`; `core-team-only` issues are not open to outside contributors).
 - Documentation hub: [pactwright.github.io/docs](https://pactwright.github.io/docs/)
@@ -267,7 +265,6 @@ Join the discussion and get support:
 - Design discussion: [docs/adr/](docs/adr/) holds ADR-001…ADR-015, and
   [docs/ARCHITECTURE_ESSENTIALS.md](docs/ARCHITECTURE_ESSENTIALS.md) states the rules a change must not
   break.
-<!-- demo: fill in — screencast or dashboard link -->
 
 | Maintainer | Role | Scope |
 |---|---|---|
@@ -275,24 +272,24 @@ Join the discussion and get support:
 | [`@Pactwright/maintainers`](https://github.com/orgs/Pactwright/teams/maintainers) | Repository maintainers | Everything ([CODEOWNERS](.github/CODEOWNERS)) |
 | [`@Pactwright/core`](https://github.com/orgs/Pactwright/teams/core) | Core team | `lifecycle.rs`, `verdict.rs`, `meter.rs`, `hashing.rs`, `test-vectors/`, `tools/pact-sign/`, `vendor/wasm/`, `deployments/` |
 
-## 🛠️ Contributing
+## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and
 [docs/ARCHITECTURE_ESSENTIALS.md](docs/ARCHITECTURE_ESSENTIALS.md) before you build. Report
-vulnerabilities privately as described in [SECURITY.md](SECURITY.md) — not as a public issue.
+vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 `main` is protected: changes land through pull requests, and the `rust`, `cost-lint`, `roadmap`
 and malware-guard checks must pass. Core-team-only paths need a review from
 `@Pactwright/core`. Use conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), add tests
 for every behavior change, and write an ADR in `docs/adr/` before changing documented behavior.
 
-**Every pull request updates [ROADMAP.md](ROADMAP.md)** — task status, progress counts, and one
+Every pull request updates [ROADMAP.md](ROADMAP.md): task status, progress counts, and one
 Update log line, even for a docs or dependency change. The `roadmap-check` job fails a PR that
 doesn't. Phase 1, the contracts MVP, is complete: escrow, verdicts, deadlines, metering, receipts,
 testnet deployment, the release, and cost limits at both tiers. What is left for this repo is the
 audit and mainnet (Phase 8).
 
-### 🧑‍💻 Contributors
+### Contributors
 
 <p align="center">
   <a href="https://github.com/Pactwright/Pactwright-contracts/graphs/contributors">
@@ -302,7 +299,7 @@ audit and mainnet (Phase 8).
 
 ## License
 
-Pactwright-contracts is released under the **[MIT License](LICENSE)**.
+Pactwright-contracts is released under the [MIT License](LICENSE).
 
 ```text
 Copyright (c) 2026 Pactwright contributors
