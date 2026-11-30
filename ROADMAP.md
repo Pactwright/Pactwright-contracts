@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-09 |
+| Last updated | 2026-11-30 |
 | Progress | **32 / 38 tasks (84%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
@@ -96,6 +96,8 @@ Ongoing work whose issues live in this repo.
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-11-30 | `docs/readme-plain-language` (ci) | C-13 | `cost-lint` failed on every PR: the Tollcraft Action at `c4a98e1` runs `cargo install cargo-dylint --version "^6.0.1"`, which now resolves to 6.4.0, and 6.4.0 needs rustc 1.98 while the pinned `nightly-2026-04-16` is 1.97. The Action is bumped to `1826d6f` (2026-11-18), the upstream commit that pins `cargo-dylint` to `=6.3.0`. No lint, budget or contract change. |
+| 2026-11-30 | `docs/readme-plain-language` | — | README rewritten in plainer language: emoji and title case removed from headings, dashes and decorative bold replaced, a few staged sentences stated directly. No fact, number or link target changed except the in-page anchors that followed the heading names (`#quick-start`, `#benchmarks`) and the Kit evidence links, which now resolve; a leftover `demo: fill in` comment was removed. |
 | 2026-11-09 | `chore/update-readme-brand` | — | Update README header and brand asset to use the canonical transparent mark matching the organization profile avatar. |
 | 2026-11-03 | anchorer rotation | — | The testnet anchorer key `GAKQTGNQ…M4KZ` was exposed: its secret sat in the wrong setting on the Studio host and was printed in a maintainer session. `ReceiptAnchor` has no admin transfer, so a new instance `CCLPJIYC…EDXZ` was deployed from the same vendored WASM (`d7ec929b…`) with admin `GBWCL7DD…5Y5F`. Studio re-anchored all 42 receipts into its batch 1 (`72017e67…`). A certificate verifies on-chain; a tampered leaf and the old anchor both fail. `CAEO5GBC…LNJ2` is retired; backups of the replaced batch rows are kept off-repo. |
 | 2026-11-03 | render retired | — | Testnet hosting moved off Render. The verifier and the x402 facilitator run on Vercel (kit#138) and Studio too (studio#73), with Studio and the verifier on a Neon Postgres. The Render services and database are suspended, and `render.yaml` is removed (kit#162, studio#95). The deployed contracts are unchanged. AGENTS §8 now names `vercel.json` and `deploy/` as the protected deployment configs. |
