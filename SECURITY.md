@@ -7,7 +7,6 @@ Pactwright handles escrow and financial settlement for AI-agent transactions. We
 - **Do not** open a public issue or discuss vulnerabilities in public forums.
 - Report vulnerabilities privately through GitHub's Security Advisories:
   <https://github.com/Pactwright/Pactwright-contracts/security/advisories/new>
-- If you cannot use GitHub Security Advisories, contact the core team directly at `security@pactwright.org`.
 - Include in your report:
   - Affected smart contracts, functions, or scripts.
   - Step-by-step reproduction instructions or a test case.

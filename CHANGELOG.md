@@ -4,6 +4,7 @@ All notable changes to this project are documented here. Versioning follows SemV
 pre-1.0 minor versions may contain breaking changes.
 
 ## [Unreleased]
+- `SECURITY.md` no longer names an email address that does not exist; report through the private advisory form.
 - Corrected `docs/partners.md`: outreach has not been sent and no letters of support or Pollar agreement exist (F-08, F-09, XC-11).
 - `docs/TESTNET_SELLERS.md`: onboarding criteria and an empty registry; no independent seller is onboarded yet (L-04).
 - `docs/LAUNCH_METRICS.md` replaced with measured values: 49 testnet pacts, 29/29 real-model accuracy, settle 12,059 stroops; L-05 not met.
