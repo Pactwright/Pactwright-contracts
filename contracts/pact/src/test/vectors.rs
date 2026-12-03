@@ -325,3 +325,95 @@ fn merkle_vectors() {
         ),
     );
 }
+
+/// What `release` answers, by state, metering, silence policy and ledger. Produced by calling the
+/// contract, not by restating its rule, so a copy of the rule elsewhere (Studio's `lib/release.ts`) can be
+/// checked against what the contract actually does.
+#[test]
+fn release_rule_vectors() {
+    #[derive(Clone, Copy)]
+    enum Setup {
+        Funded,
+        FundedMetered,
+        Allowed,
+        Denied,
+        Settled,
+        Released,
+    }
+    let setups = [
+        ("funded", Setup::Funded),
+        ("funded_metered", Setup::FundedMetered),
+        ("allowed", Setup::Allowed),
+        ("denied", Setup::Denied),
+        ("settled", Setup::Settled),
+        ("released", Setup::Released),
+    ];
+    let mut cases = Vec::new();
+    for (name, setup) in setups {
+        for silence in [Silence::Refund, Silence::Pay] {
+            // Metered pacts and verdicts do not mix; a silence policy only matters while funded.
+            if matches!(setup, Setup::FundedMetered) && silence == Silence::Pay {
+                continue;
+            }
+            let f = Fixture::new();
+            let opened = f.now();
+            let verdict_deadline = opened + VERDICT_LEDGERS;
+            let settle_deadline = opened + SETTLE_LEDGERS;
+            // Ledgers either side of each deadline: the rule turns on strict `>`.
+            for ledger in [
+                verdict_deadline - 1,
+                verdict_deadline,
+                verdict_deadline + 1,
+                settle_deadline,
+                settle_deadline + 1,
+            ] {
+                let f = Fixture::new();
+                let mut params = if matches!(setup, Setup::FundedMetered) {
+                    f.metered_params(1)
+                } else {
+                    f.params(1)
+                };
+                params.silence = silence;
+                let pact_id = f.pact.open(&params);
+                match setup {
+                    Setup::Funded | Setup::FundedMetered => {}
+                    Setup::Allowed => f.verdict(&pact_id, Verdict::Allow, CAP),
+                    Setup::Denied => f.verdict(&pact_id, Verdict::Deny, 0),
+                    Setup::Settled => {
+                        f.verdict(&pact_id, Verdict::Allow, CAP);
+                        f.pact.settle(&pact_id, &CAP);
+                    }
+                    Setup::Released => {
+                        f.verdict(&pact_id, Verdict::Deny, 0);
+                        f.pact.release(&pact_id);
+                    }
+                }
+                f.advance_to(ledger);
+                let result = match f.pact.try_release(&pact_id) {
+                    Ok(Ok(())) => "released",
+                    Err(Ok(crate::Error::NotReleasable)) => "not_releasable",
+                    Err(Ok(crate::Error::InvalidState)) => "invalid_state",
+                    other => panic!("unexpected release result for {name} at {ledger}: {other:?}"),
+                };
+                let silence_name = if silence == Silence::Refund {
+                    "refund"
+                } else {
+                    "pay"
+                };
+                cases.push(format!(
+                    "{{\"name\": \"{name}, silence={silence_name}, ledger={ledger}\", \"input\": {{\"state\": \"{}\", \"metered\": {}, \"silence\": \"{silence_name}\", \"verdict_deadline\": {verdict_deadline}, \"settle_deadline\": {settle_deadline}, \"ledger\": {ledger}}}, \"output\": \"{result}\"}}",
+                    name.trim_end_matches("_metered"),
+                    matches!(setup, Setup::FundedMetered),
+                ));
+            }
+        }
+    }
+    check_or_write(
+        "release_rule",
+        render(
+            "release(pact_id) succeeds when: state = Denied; or (Funded or Allowed) and ledger > settle_deadline; or Funded and not metered and silence = Refund and ledger > verdict_deadline",
+            "output is what the contract answered: released, not_releasable (error 10) or invalid_state (error 4, a terminal pact)",
+            cases,
+        ),
+    );
+}

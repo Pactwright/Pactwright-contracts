@@ -8,8 +8,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-30 |
-| Progress | **32 / 38 tasks (84%)** |
+| Last updated | 2026-12-03 |
+| Progress | **33 / 39 tasks (85%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
 
@@ -20,7 +20,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · 
 | Foundations (this repo) | 9 | 9 | 100% |
 | Phase 1 — Contracts MVP | 21 | 21 | 100% |
 | Phase 7 — v1 | 1 | 1 | 100% |
-| Cross-cutting (this repo) | 1 | 1 | 100% |
+| Cross-cutting (this repo) | 2 | 2 | 100% |
 | Phase 8 — Audit and mainnet | 5 | 0 | 0% |
 | Phase 9 — v2 | 1 | 0 | 0% |
 
@@ -91,11 +91,13 @@ What this repo owns of the v2 scope.
 Ongoing work whose issues live in this repo.
 
 - [x] **XC-04** Network-upgrade runbook: re-baseline budgets, re-run e2e — wave · M · C-12 (#55, 2026-10-28)
+- [x] **XC-18** Release-rule test vectors: what `release` answers by state, metering, silence and ledger, produced by the contract — core · M · C-10 · `test/release-rule-vectors` (2026-12-03) · Ties Studio's copy of the rule to the contract
 
 ## Update log
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-12-03 | `test/release-rule-vectors` | XC-18 (new, `[x]`) | Studio restates the contract's `release` rule in TypeScript (`lib/release.ts`, ADR-021) to tell visitors when money can be freed, and the keeper (ADR-024) acts on it. Nothing tied that copy to the contract. `release_rule_vectors` in `vectors.rs` now builds each scenario on a test environment (funded, funded and metered, allowed, denied, settled, released; silence refund and pay; ledgers at verdict deadline −1, 0, +1 and settle deadline 0, +1), calls the real `release`, and writes what it answered to `test-vectors/release_rule.json`: 55 cases, 17 released, 18 not releasable (error 10), 20 invalid state (error 4). Like the hash vectors it is checked on every `cargo test` and rewritten only by `scripts/gen_vectors.sh`. No contract code changed. Full suite 92 passed after `scripts/build.sh`; fmt and clippy clean. |
 | 2026-11-30 | `docs/readme-plain-language` (ci) | C-13 | `cost-lint` failed on every PR: the Tollcraft Action at `c4a98e1` runs `cargo install cargo-dylint --version "^6.0.1"`, which now resolves to 6.4.0, and 6.4.0 needs rustc 1.98 while the pinned `nightly-2026-04-16` is 1.97. The Action is bumped to `1826d6f` (2026-11-18), the upstream commit that pins `cargo-dylint` to `=6.3.0`. No lint, budget or contract change. |
 | 2026-11-30 | `docs/readme-plain-language` | — | README rewritten in plainer language: emoji and title case removed from headings, dashes and decorative bold replaced, a few staged sentences stated directly. No fact, number or link target changed except the in-page anchors that followed the heading names (`#quick-start`, `#benchmarks`) and the Kit evidence links, which now resolve; a leftover `demo: fill in` comment was removed. |
 | 2026-11-09 | `chore/update-readme-brand` | — | Update README header and brand asset to use the canonical transparent mark matching the organization profile avatar. |
