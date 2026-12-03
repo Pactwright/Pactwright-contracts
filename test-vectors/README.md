@@ -12,3 +12,8 @@ and TypeScript (`@pactwright/core` `vectors.test.ts`) both run these files.
   Signature cases include the signer seed, public key and signature so implementations can
   test signing and verification.
 - Published as a release asset (C-18); the kit pins a release.
+- Behaviour, not only hashes: `release_rule.json` records what the contract's `release` answers for each
+  state, metering, silence policy and a ledger either side of each deadline. It is produced by calling
+  the contract in a test environment, so a copy of the rule (Studio's `lib/release.ts`) can be checked
+  against the contract's actual behaviour. Outputs: `released`, `not_releasable` (error 10) or
+  `invalid_state` (error 4).
