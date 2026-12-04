@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Pinned to the Tollcraft main commit that passed on PR #3 (2026-10-28). The only
       # release, v0.1.0, predates fixes this workflow relies on. Bump deliberately.
-      - uses: Tollcraft/soroban-cost-linter@1826d6f161f59deccbcfd6614d1105508b02be73
+      - uses: Tollcraft/soroban-cost-linter@ffd2519994255b09c9fb8e50cb9ef185f9562f3d
         with:
           config: budget.toml
           toolchain: nightly-2026-04-16
