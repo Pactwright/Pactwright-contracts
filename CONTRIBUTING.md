@@ -36,9 +36,12 @@ review from `@Pactwright/core`.
 
 ## Dependabot pull requests
 
-Dependabot PRs fail `roadmap-check` like any other PR. A maintainer triages each one: review the
-update, push one Update log line to the Dependabot branch (task XC-05, dependency hygiene), then
-merge. There is no exception to the roadmap rule.
+Dependabot groups its updates: one PR a week for every minor and patch bump in an ecosystem, one
+for every GitHub Action, and a separate PR for each major version, which needs its own review.
+These PRs fail `roadmap-check` like any other PR. A maintainer triages each one: review the update,
+push one Update log line to the Dependabot branch (task XC-05, dependency hygiene), then merge.
+Several can also be merged into one maintainer branch with a single Update log line. There is no
+exception to the roadmap rule.
 
 ## Pull requests
 - Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).

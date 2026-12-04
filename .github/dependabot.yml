@@ -4,7 +4,16 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    # Minor and patch updates arrive as one PR a week; a major (soroban-sdk especially) comes alone,
+    # since it needs its own review.
+    groups:
+      cargo-minor-patch:
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    # One PR for every action. Bumped apart, codeql-action's init and analyze ran different versions.
+    groups:
+      actions:
+        patterns: ["*"]
