@@ -198,7 +198,7 @@ All domain prefixes differ from each other and from Witness's `conditional-relea
 |---|---|---|---|
 | `__constructor(admin, token, verifier, max_pact_ledgers)` | — | — | Stores `Config` |
 | `set_verifier(key)` | admin | — | Rotates the key **for new pacts only** (ADR-014) |
-| `open(params: OpenParams) → pact_id` (`OpenParams` = buyer, seller, cap, nonce, condition_hash, meter, silence, verdict_deadline, settle_deadline) | buyer | `cap > 0`; `buyer ≠ seller`; `now < verdict_deadline ≤ settle_deadline ≤ now + max_pact_ledgers`; `pact_id` unused; metered: `unit_price > 0` | `token.transfer(buyer → pact, cap)`; snapshot `verifier`; TTL extended past `settle_deadline + GRACE` → `Funded` |
+| `open(params: OpenParams) → pact_id` (`OpenParams` = buyer, seller, cap, nonce, condition_hash, meter, silence, verdict_deadline, settle_deadline, verifier) | buyer | `cap > 0`; `buyer ≠ seller`; `verifier = config.verifier` (ADR-029); `now < verdict_deadline ≤ settle_deadline ≤ now + max_pact_ledgers`; `pact_id` unused; metered: `unit_price > 0` | `token.transfer(buyer → pact, cap)`; snapshot `verifier`; TTL extended past `settle_deadline + GRACE` → `Funded` |
 | `record_verdict(pact_id, att, sig)` | none (signature is the authority) | `Funded`; not metered; `now ≤ verdict_deadline`; `att.pact_id`/`condition_hash` match; `opened_ledger ≤ att.issued_ledger ≤ now`; ALLOW: `0 < att.amount ≤ cap`, DENY: `att.amount = 0`; `ed25519_verify(pact.verifier, msg, sig)` (traps on a bad signature) | ALLOW → `Allowed`, `allowed_amount = att.amount`; DENY → `Denied` |
 | `settle(pact_id, actual)` | seller | `0 < actual ≤ allowed_amount`, `now ≤ settle_deadline`, and either `Allowed`, or `Funded ∧ not metered ∧ silence = Pay ∧ now > verdict_deadline` (then `allowed_amount = cap`) | `actual` → seller, `cap − actual` → buyer → `Settled` |
 | `close_meter(pact_id, units, sig)` | seller | `Funded`; metered; `now ≤ settle_deadline`; `ed25519_verify(meter_key, usage msg, sig)`; `units × unit_price ≤ cap` | Pays `units × unit_price`, returns the rest → `Settled` |
@@ -623,6 +623,7 @@ JSON logs with `pact_id`; metrics per stage (latency, failures, verdict mix, spo
 | ADR-015 | Hashing and test vectors owned by `pactwright-contracts` | Accepted (v0.2) |
 | ADR-016 | **Retired, unused.** A `Pactwright-Kit` copy of ADR-004 (facilitator `pact` scheme) was numbered 016; it is now filed under its own number as `Pactwright-Kit/docs/adr/ADR-004-facilitator-pact-scheme.md`. 016 stays retired — ADR-017 was numbered past it for this reason, so reusing it would recreate the collision | Retired (2026-10-31, Kit issue 112) |
 | ADR-017 | M1 (`upto`) stays out of scope; ROADMAP P9-06 dropped with a re-open trigger | Accepted (2026-10-31) |
+| ADR-029 | `OpenParams.verifier`: `open` refuses unless it equals the configured key, so `set_verifier` can't swap the key under a pending `open`; fixes internal review M-03 | Accepted (2026-12-05) |
 | ADR-028 | A buyer refund that can't be pushed during `settle` / `close_meter` is held for `claim_refund`; fixes internal review H-03 (buyer blocks settlement, then releases the full cap) | Accepted (2026-12-05) |
 | ADR-027 | `pact_id` commits to the contract address (`pact` for M2, USDC SAC for M0); fixes audit finding H-02, cross-deployment and cross-network replay | Accepted (2026-12-05) |
 

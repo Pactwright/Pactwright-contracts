@@ -17,7 +17,7 @@ every finding rated Medium or above where one could be written.
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | **H-03** | A buyer that can't receive the token blocks `settle` / `close_meter`, then `release`s the full cap | **High** | **Resolved** (ADR-028) |
-| **M-03** | The admin can front-run `open` with `set_verifier`, so the pact snapshots a key the buyer never saw | **Medium** | **Open**: needs an expected-verifier field in `OpenParams`, which is a facilitator wire change |
+| **M-03** | The admin can front-run `open` with `set_verifier`, so the pact snapshots a key the buyer never saw | **Medium** | **Resolved** (ADR-029) |
 | **L-02** | Instance TTL is 30 days, while a pact can run up to `max_pact_ledgers` | Low | Acknowledged |
 | **I-02** | The constructor does not check that `token` is a Stellar Asset Contract | Info | Deploy checklist |
 | **I-03** | Getting a verdict recorded depends on someone submitting the attestation before `verdict_deadline` | Info | Operational |
@@ -39,7 +39,7 @@ the service for free.
 pays the buyer later. The seller is always paid. Regression tests cover `settle`, `close_meter`
 and `claim_refund`.
 
-### M-03: verifier key swapped under a pending `open` (Open)
+### M-03: verifier key swapped under a pending `open` (Resolved, ADR-029)
 
 `open` snapshots whatever `config.verifier` is when the transaction executes, and `OpenParams`
 does not say which key the buyer expects. An admin (or anyone holding a stolen admin key) who sees
@@ -47,15 +47,12 @@ a large `open` in flight can run `set_verifier(attacker_key)` first. The pact th
 attacker's key, which can sign an ALLOW for a colluding seller. That is an indirect admin path to
 pact funds, which ARCHITECTURE_ESSENTIALS §4 rules out.
 
-**Recommended fix (needs an ADR):** add `verifier: BytesN<32>` to `OpenParams` and reject `open`
-unless it equals `config.verifier`. Buyers already learn the verifier from the 402
-(`extra.pactwright.verifier`). The facilitator's `pact` scheme builds and validates `OpenParams`
-(accensa/x402-facilitator-stellar, a core-team path), so this is a coordinated wire change
-across contracts, Kit and facilitator. Until then, these mitigations apply:
-- Keep the admin key in cold storage or behind a multisig, and treat any `verifier_set` event as
-  an incident.
-- Agents should compare `get_config().verifier` with the verifier the 402 names before signing
-  `open`. This narrows the window but does not close it.
+**Fix (ADR-029):** `OpenParams` gains `verifier: BytesN<32>`, and `open` fails with
+`VerifierMismatch` (17) unless it equals `config.verifier`, before any funds move. The Kit agent
+fills it from the 402's `extra.pactwright.verifier` and refuses a 402 whose verifier differs from
+the chosen listing. The facilitator decodes `OpenParams` by name, so it needs no change. Test:
+`open_rejects_a_verifier_other_than_the_configured_one`. The admin key should still be kept
+in cold storage or behind a multisig: a rotation can now only make pending `open`s fail.
 
 ### L-02: instance TTL (Acknowledged)
 

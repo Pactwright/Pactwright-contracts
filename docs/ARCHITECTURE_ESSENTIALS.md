@@ -29,7 +29,7 @@
 - **One attestation per pact.** A second `record_verdict` must fail.
 - **Two deadlines:** `verdict_deadline` (record_verdict), `settle_deadline` (settle / close_meter). Never one expiry for both.
 - `release` (permissionless) when: Denied · or silence=Refund ∧ Funded ∧ past verdict deadline · or (Funded ∨ Allowed) ∧ past settle deadline.
-- `open` rejects `cap ≤ 0`, buyer = seller, bad deadlines, reused `pact_id`. Only `config.token` (USDC).
+- `open` rejects `cap ≤ 0`, buyer = seller, bad deadlines, reused `pact_id`, and an `OpenParams.verifier` other than the configured key (ADR-029). Only `config.token` (USDC).
 - TTL at `open` covers `settle_deadline + GRACE`.
 - **Buyer submits evidence.** The seller signs a delivery receipt over the exact body.
 - `panic_with_error!` only; no unbounded instance storage; every entrypoint has a `#[budget_*]` test; cost-lint must pass.

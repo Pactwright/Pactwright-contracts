@@ -4,6 +4,7 @@ All notable changes to this project are documented here. Versioning follows SemV
 pre-1.0 minor versions may contain breaking changes.
 
 ## [Unreleased]
+- **Security (M-03, ADR-029), breaking for `open` callers:** `OpenParams` gains `verifier`, and `open` fails with `VerifierMismatch` (17) unless it equals the configured key, so `set_verifier` can't swap the key under a pending `open`.
 - **Security (H-03, ADR-028):** a buyer that can't receive the token no longer blocks `settle` / `close_meter`. The seller is paid, the buyer's share is held, and the new `claim_refund` pays it out (`get_refund_owed` reads it; event `refund_claimed`; error `NothingToClaim` = 16). Internal review: `docs/INTERNAL_REVIEW_2026-12-05.md`.
 - **Breaking (hashing):** `pact_id` commits to the contract address, `sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`: the `pact` contract for M2, the USDC SAC for M0. Fixes audit finding H-02 (ADR-027). `pact-sign pact-id` takes `<contract>` first; `test-vectors/pact_id.json` regenerated.
 - `SECURITY.md` no longer names an email address that does not exist; report through the private advisory form.
