@@ -130,7 +130,10 @@ fn invariant_6_set_verifier_spares_open_pacts() {
     let old_pact = f.open(1);
     let new_key = signing_key(8);
     f.pact.set_verifier(&public_key(&f.env, &new_key));
-    let new_pact = f.open(2);
+    // A buyer opening after the rotation names the new key (ADR-029).
+    let mut params = f.params(2);
+    params.verifier = public_key(&f.env, &new_key);
+    let new_pact = f.pact.open(&params);
 
     // The open pact still trusts the old key, not the new one.
     let attestation = f.attestation(&old_pact, Verdict::Allow, CAP);

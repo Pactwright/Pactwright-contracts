@@ -149,6 +149,7 @@ impl Fixture {
             silence: Silence::Refund,
             verdict_deadline: self.now() + VERDICT_LEDGERS,
             settle_deadline: self.now() + SETTLE_LEDGERS,
+            verifier: public_key(&self.env, &self.verifier),
         }
     }
 

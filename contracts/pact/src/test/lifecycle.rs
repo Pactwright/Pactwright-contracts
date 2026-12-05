@@ -95,6 +95,24 @@ fn verdict_cannot_be_replayed_on_another_deployment() {
     f.pact.record_verdict(&here, &attestation, &signature);
 }
 
+/// Internal review M-03 (ADR-029): the admin rotating the verifier ahead of a pending `open`
+/// makes that `open` fail instead of snapshotting a key the buyer never agreed to.
+#[test]
+fn open_rejects_a_verifier_other_than_the_configured_one() {
+    let f = Fixture::new();
+    let params = f.params(1);
+    let attacker = public_key(&f.env, &signing_key(66));
+    f.pact.set_verifier(&attacker);
+    assert_eq!(f.pact.try_open(&params), Err(Ok(Error::VerifierMismatch)));
+    assert_eq!(f.escrow_balance(), 0);
+
+    // Opened with the key the buyer names, the pact snapshots exactly that key.
+    let mut agreed = f.params(2);
+    agreed.verifier = attacker.clone();
+    let pact_id = f.pact.open(&agreed);
+    assert_eq!(f.pact.get_pact(&pact_id).verifier, attacker);
+}
+
 #[test]
 fn open_rejects_zero_cap() {
     let f = Fixture::new();

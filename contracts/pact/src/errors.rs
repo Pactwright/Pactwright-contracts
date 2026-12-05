@@ -24,4 +24,6 @@ pub enum Error {
     Unauthorized = 15,
     /// `claim_refund`: no refund is held for this pact (ADR-028).
     NothingToClaim = 16,
+    /// `open`: `OpenParams.verifier` is not the configured verifier key (ADR-029).
+    VerifierMismatch = 17,
 }

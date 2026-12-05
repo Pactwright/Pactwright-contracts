@@ -75,6 +75,10 @@ pub struct OpenParams {
     pub silence: Silence,
     pub verdict_deadline: u32,
     pub settle_deadline: u32,
+    /// The verifier key the buyer agreed to (the 402's `extra.pactwright.verifier`). `open`
+    /// refuses unless it equals `config.verifier`, so a `set_verifier` that lands first can't
+    /// swap the key under a pending `open` (ADR-029, internal review M-03).
+    pub verifier: BytesN<32>,
 }
 
 #[contracttype]

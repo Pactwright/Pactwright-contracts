@@ -108,7 +108,8 @@ open_params() { # nonce meter-json
   local now; now=$(latest)
   jq -nc --arg b "$BUYER_G" --arg s "$SELLER_G" --arg c "$COND" --argjson n "$1" --argjson m "$2" \
     --argjson vd $((now + 120)) --argjson sd $((now + 720)) --arg cap "$CAP" \
-    '{buyer:$b, seller:$s, cap:$cap, nonce:$n, condition_hash:$c, meter:$m, silence:1, verdict_deadline:$vd, settle_deadline:$sd}'
+    --arg v "$VERIFIER_HEX" \
+    '{buyer:$b, seller:$s, cap:$cap, nonce:$n, condition_hash:$c, meter:$m, silence:1, verdict_deadline:$vd, settle_deadline:$sd, verifier:$v}'
 }
 attestation() { # pact_id verdict(1|2) amount ledger
   jq -nc --arg p "$1" --arg c "$COND" --arg e "$ENVELOPE" --argjson v "$2" --arg a "$3" --argjson l "$4" \

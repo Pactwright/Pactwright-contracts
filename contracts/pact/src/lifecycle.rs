@@ -57,7 +57,7 @@ pub(crate) fn claim_refund(env: &Env, pact_id: BytesN<32>) -> Result<(), Error> 
     Ok(())
 }
 
-/// Buyer auth. Checks: `cap > 0`; `buyer != seller`; `now < verdict_deadline <=
+/// Buyer auth. Checks: `cap > 0`; `buyer != seller`; `verifier == config.verifier` (ADR-029); `now < verdict_deadline <=
 /// settle_deadline <= now + max_pact_ledgers`; TTL fits; `pact_id` unused. Then: escrow
 /// transfer, verifier snapshot, TTL past `settle_deadline + GRACE_LEDGERS`, state `Funded`.
 pub(crate) fn open(env: &Env, params: OpenParams) -> Result<BytesN<32>, Error> {
@@ -69,6 +69,9 @@ pub(crate) fn open(env: &Env, params: OpenParams) -> Result<BytesN<32>, Error> {
     }
     if params.buyer == params.seller {
         return Err(Error::SelfDealing);
+    }
+    if params.verifier != config.verifier {
+        return Err(Error::VerifierMismatch);
     }
     if let Metering::Units(terms) = &params.meter {
         if terms.unit_price <= 0 {
