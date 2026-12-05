@@ -37,7 +37,7 @@
 ## 5. Hashing [§4.3] — byte-identical in Rust and TS, tested against `test-vectors/`
 - Encoding: `xdr` = ScVal XDR; integers big-endian; ed25519 signs the 32-byte digest. Regenerate with `scripts/gen_vectors.sh`; `cargo test` fails on drift.
 - `nonce = u64_be(sha256(idempotency_key)[0..8])`
-- `pact_id = sha256(xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`
+- `pact_id = sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`. `contract` = the `pact` contract (M2) or the USDC SAC (M0); binds every signature to one deployment on one network (ADR-027, audit H-02).
 - Verdict msg `sha256("pactwright-verdict-v1:" ‖ xdr(VerdictAttestation))`
 - Usage msg `sha256("pactwright-usage-v1:" ‖ xdr(UsageVoucher))`
 - Delivery msg `sha256("pactwright-delivery-v1:" ‖ pact_id ‖ sha256(body))`

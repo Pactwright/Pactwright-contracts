@@ -36,12 +36,63 @@ fn open_returns_deterministic_pact_id() {
     let params = f.params(42);
     let expected = hashing::pact_id(
         &f.env,
+        &f.pact.address,
         &params.buyer,
         &params.seller,
         params.nonce,
         &params.condition_hash,
     );
     assert_eq!(f.pact.open(&params), expected);
+}
+
+/// Audit finding H-02 (ADR-027): the same buyer, seller, nonce and condition on another
+/// deployment (another instance, or another network, whose contract address differs) must not
+/// produce the same `pact_id`, or a verdict signed for one could be replayed on the other.
+#[test]
+fn pact_id_differs_across_deployments() {
+    let f = Fixture::new();
+    let other = f.second_deployment();
+    let params = f.params(42);
+    let here = f.pact.open(&params);
+    let there = other.open(&params);
+    assert_ne!(here, there);
+    assert_eq!(
+        there,
+        hashing::pact_id(
+            &f.env,
+            &other.address,
+            &params.buyer,
+            &params.seller,
+            params.nonce,
+            &params.condition_hash,
+        )
+    );
+}
+
+/// H-02: a verdict the verifier signed for one deployment is refused by another that holds a
+/// pact with identical terms.
+#[test]
+fn verdict_cannot_be_replayed_on_another_deployment() {
+    let f = Fixture::new();
+    let other = f.second_deployment();
+    let params = f.params(42);
+    let here = f.pact.open(&params);
+    let there = other.open(&params);
+
+    let attestation = f.attestation(&here, Verdict::Deny, 0);
+    let signature = f.sign(&attestation);
+    // Under the replayed pact's own id the attestation names the wrong pact ...
+    assert_eq!(
+        other.try_record_verdict(&there, &attestation, &signature),
+        Err(Ok(Error::AttestationMismatch))
+    );
+    // ... and under the original id the pact does not exist there.
+    assert_eq!(
+        other.try_record_verdict(&here, &attestation, &signature),
+        Err(Ok(Error::PactNotFound))
+    );
+    // The original deployment still accepts it.
+    f.pact.record_verdict(&here, &attestation, &signature);
 }
 
 #[test]

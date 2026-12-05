@@ -109,6 +109,20 @@ impl Fixture {
         f
     }
 
+    /// A second `pact` instance with the same admin, token and verifier (H-02 tests).
+    pub fn second_deployment(&self) -> PactContractClient<'static> {
+        let id = self.env.register(
+            PactContract,
+            (
+                self.admin.clone(),
+                self.token.address.clone(),
+                public_key(&self.env, &self.verifier),
+                MAX_PACT_LEDGERS,
+            ),
+        );
+        PactContractClient::new(&self.env, &id)
+    }
+
     pub fn now(&self) -> u32 {
         self.env.ledger().sequence()
     }

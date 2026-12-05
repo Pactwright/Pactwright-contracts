@@ -2,7 +2,7 @@
 //! byte-identical to what the contract verifies.
 //!
 //! ```text
-//! pact-sign pact-id <buyer> <seller> <nonce> <condition_hash>
+//! pact-sign pact-id <contract> <buyer> <seller> <nonce> <condition_hash>
 //! pact-sign verdict <pact_id> <condition_hash> <envelope_hash> <allow|deny> <amount> <issued_ledger>
 //! pact-sign usage <pact_id> <units>
 //! pact-sign pubkey
@@ -65,8 +65,9 @@ fn main() {
                 &env,
                 &Address::from_str(&env, a(1)),
                 &Address::from_str(&env, a(2)),
-                number(a(3)),
-                &bytes32(&env, a(4)),
+                &Address::from_str(&env, a(3)),
+                number(a(4)),
+                &bytes32(&env, a(5)),
             );
             println!("{}", hex(&id.to_array()));
         }

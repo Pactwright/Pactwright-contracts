@@ -50,6 +50,7 @@ pub(crate) fn open(env: &Env, params: OpenParams) -> Result<BytesN<32>, Error> {
 
     let pact_id = hashing::pact_id(
         env,
+        &env.current_contract_address(),
         &params.buyer,
         &params.seller,
         params.nonce,

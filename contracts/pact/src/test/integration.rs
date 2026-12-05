@@ -108,10 +108,12 @@ fn m0_refund_pays_buyer_once_per_pact_id() {
     vault.initialize(&f.seller, &f.token.address, &17_280);
     vault.deposit(&f.seller, &CAP);
 
-    // An M0 pact is off-chain; its id is still the deterministic pact_id.
+    // An M0 pact is off-chain; its id is still the deterministic pact_id, bound to the
+    // payment token contract (ADR-027).
     let params = f.params(1);
     let pact_id = hashing::pact_id(
         &f.env,
+        &f.token.address,
         &params.buyer,
         &params.seller,
         params.nonce,

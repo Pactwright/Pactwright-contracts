@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-04 |
+| Last updated | 2026-12-05 |
 | Progress | **33 / 39 tasks (85%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
@@ -75,8 +75,8 @@ Metering.
 
 
 - [~] **P8-01** Audit scope: `pact`, vendored `RefundVault`/`ReceiptAnchor`, facilitator `pact` scheme; pick an auditor — core · M · P7-01 · scope written (#74, #80); **reopened 2026-11-02**: no auditor has been picked
-- [~] **P8-02** Fix audit findings; publish the report — core · H · P8-01 · **reopened 2026-11-02**: #81 fixed H-01 and M-01 from an internal pre-audit review, not an independent audit; H-02 (cross-network replay) is open and blocks P8-03
-- [ ] **P8-03** Deploy `pact` + `ReceiptAnchor` to pubnet with the guard; `deployments/pubnet.env` — core · M · P8-02
+- [~] **P8-02** Fix audit findings; publish the report — core · H · P8-01 · **reopened 2026-11-02**: #81 fixed H-01 and M-01 from an internal pre-audit review, not an independent audit; H-02 (cross-network replay) is fixed in code by ADR-027 (2026-12-05); the independent audit is still pending
+- [~] **P8-03** Deploy `pact` + `ReceiptAnchor` to pubnet with the guard; `deployments/pubnet.env` — core · M · P8-02 · H-02 fixed (ADR-027, `pact_id` commits to the contract address); the pubnet deploy waits on the independent audit (P8-01, P8-02), the Kit and Studio `pact_id` updates, a testnet redeploy, and the pubnet inputs in `deployments/pubnet.env`
 - [ ] **P8-06** Pubnet rent/TTL measurement with `budget-report`; re-baseline budgets — wave · M · P8-03
 - [ ] **P8-08** Hackathon goal 1: first M2 pact settled on mainnet — core · T · P8-07
 
@@ -97,6 +97,7 @@ Ongoing work whose issues live in this repo.
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-12-05 | `fix/h02-bind-pact-id-to-contract` | P8-03 `[ ]` → `[~]`, P8-02 (status unchanged) | Fixes audit finding H-02 (cross-deployment and cross-network replay), the code blocker on the pubnet deploy. **ADR-027**: `pact_id = sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`, where `contract` is the `pact` contract for M2 (`open` passes `env.current_contract_address()`) and the USDC SAC for M0. A Soroban contract address is derived from the network ID, and every attestation, usage voucher, delivery receipt and receipt leaf commits to `pact_id`, so none can be replayed on another network or instance. `test-vectors/pact_id.json` gains a `contract` input and a third case (same terms, another contract, different id); `pact-sign pact-id` takes `<contract>` first. New tests `pact_id_differs_across_deployments` and `verdict_cannot_be_replayed_on_another_deployment`; 94 tests pass, budget tests included. `ARCHITECTURE.md` §4.3 and the ADR index, `ARCHITECTURE_ESSENTIALS.md` §5 and the audit report record the fix. Wire break: Kit `hashing.ts` and Studio `lib/pact-id.ts` must follow, and testnet `pact` is redeployed before the Kit release. Progress unchanged, 33/39. |
 | 2026-12-04 | `chore/dependabot-groups` | XC-05 (status unchanged) | Dependabot opened a PR per dependency, each failing `roadmap-check`, and bumped `codeql-action`'s `init` and `analyze` apart so `Analyze` ran two CodeQL versions (fixed in #122). `.github/dependabot.yml` now groups cargo minor and patch updates into one weekly PR (majors such as `soroban-sdk` still come alone) and all GitHub Actions into one. `CONTRIBUTING.md` describes the grouping and allows several Dependabot PRs to be merged through one maintainer branch with one Update log line. |
 | 2026-12-04 | `chore/deps-actions` | C-13 (status unchanged) | Five Dependabot workflow bumps in one PR, since Dependabot does not edit this file and each failed `roadmap-check`: `actions/checkout` 4.2.2 → 7.0.1 (#112), `Tollcraft/soroban-cost-linter` `1826d6f` → `ffd2519` (#113; cost-lint passed on it), `actions/setup-python` 5.4.0 → 7.1.0 (#115), `github/codeql-action` `init` and `analyze` 3.28.10 → 4.39.5 (#114, #116). Bumped apart, `init` and `analyze` ran different CodeQL versions and `Analyze (python)` failed; `upload-sarif` in `scorecard.yml` is moved to the same 4.39.5 commit. `soroban-sdk` 30 (#119) is left out: it fails the Rust build. |
 | 2026-12-03 | `docs/security-contact` | — | `SECURITY.md` named `security@pactwright.org`, but `pactwright.org` has no DNS records, so a report sent there would bounce. It now names the private advisory form only, as the Kit's does. |

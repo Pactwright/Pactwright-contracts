@@ -178,7 +178,7 @@ pub struct Config {
 | Value | Definition |
 |---|---|
 | `nonce` | `u64_be(sha256(idempotency_key)[0..8])`; the agent derives `idempotency_key` from its request, so retries reuse the same pact |
-| `pact_id` | `sha256(xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`; same formula for M0 (off-chain) and M2 (computed in `open`) |
+| `pact_id` | `sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`; same formula for M0 (off-chain, `contract` = the USDC SAC the payment moves through) and M2 (computed in `open`, `contract` = the `pact` contract itself). The contract address is derived from the network ID, so an id, and every signature over it, is valid on one deployment of one network only (ADR-027, audit finding H-02) |
 | `condition_hash` | Witness `conditionHash()`: sha256 of canonical JSON |
 | `envelope_hash` | sha256 of the canonical verdict-v1 envelope (`verdict-v1 sha256=<hex> uri=<uri>`) |
 | Verdict message | `sha256("pactwright-verdict-v1:" ‖ xdr(VerdictAttestation))`, ed25519 |
@@ -621,6 +621,7 @@ JSON logs with `pact_id`; metrics per stage (latency, failures, verdict mix, spo
 | ADR-015 | Hashing and test vectors owned by `pactwright-contracts` | Accepted (v0.2) |
 | ADR-016 | **Retired, unused.** A `Pactwright-Kit` copy of ADR-004 (facilitator `pact` scheme) was numbered 016; it is now filed under its own number as `Pactwright-Kit/docs/adr/ADR-004-facilitator-pact-scheme.md`. 016 stays retired — ADR-017 was numbered past it for this reason, so reusing it would recreate the collision | Retired (2026-10-31, Kit issue 112) |
 | ADR-017 | M1 (`upto`) stays out of scope; ROADMAP P9-06 dropped with a re-open trigger | Accepted (2026-10-31) |
+| ADR-027 | `pact_id` commits to the contract address (`pact` for M2, USDC SAC for M0); fixes audit finding H-02, cross-deployment and cross-network replay | Accepted (2026-12-05) |
 
 ## 16. Design review log (v0.1 → v0.2)
 

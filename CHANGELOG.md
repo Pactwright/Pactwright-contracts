@@ -4,6 +4,7 @@ All notable changes to this project are documented here. Versioning follows SemV
 pre-1.0 minor versions may contain breaking changes.
 
 ## [Unreleased]
+- **Breaking (hashing):** `pact_id` commits to the contract address, `sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`: the `pact` contract for M2, the USDC SAC for M0. Fixes audit finding H-02 (ADR-027). `pact-sign pact-id` takes `<contract>` first; `test-vectors/pact_id.json` regenerated.
 - `SECURITY.md` no longer names an email address that does not exist; report through the private advisory form.
 - Corrected `docs/partners.md`: outreach has not been sent and no letters of support or Pollar agreement exist (F-08, F-09, XC-11).
 - `docs/TESTNET_SELLERS.md`: onboarding criteria and an empty registry; no independent seller is onboarded yet (L-04).

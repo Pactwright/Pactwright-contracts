@@ -3,7 +3,7 @@
 > **This is not an independent audit.** It is a review by the Pactwright maintainers, written to
 > prepare for one. No audit firm has been selected or engaged yet (`P8-01`), so `P8-02` ("fix the
 > audit findings; publish the report") stays open until an independent audit's findings are fixed
-> and its report is published. **H-02 is unresolved and blocks the pubnet deploy (`P8-03`).**
+> and its report is published. **H-02 is resolved in code (ADR-027, 2026-12-05)**; the pubnet deploy (`P8-03`) still waits on the independent audit (`P8-01`, `P8-02`).
 
 **Target:** `Pactwright/Pactwright-contracts` (`contracts/pact` at commit `c99cf0c`)  
 **Review method:** Line-by-line manual review of the pact state machine, Soroban TTL & state archival rules, cryptographic key trust models, and cross-language byte-for-byte hashing parity (`hashing.rs` ↔ `tools/pact-sign` ↔ `hashing.ts`).  
@@ -17,7 +17,7 @@
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | **H-01** | `Silence::Pay` Deadline Collision: Seller Permanently Locked Out When `verdict_deadline == settle_deadline` | **High** | **Resolved** (enforced `verdict_deadline < settle_deadline`) |
-| **H-02** | Missing Contract Address and Network Passphrase in Domain Hashing (Cross-Deployment & Cross-Network Replay) | **High** | **Open**: must be fixed before the pubnet deploy (P8-03) |
+| **H-02** | Missing Contract Address and Network Passphrase in Domain Hashing (Cross-Deployment & Cross-Network Replay) | **High** | **Resolved** (`pact_id` commits to the contract address, ADR-027) |
 | **M-01** | Unvalidated `__constructor` Parameters (`max_pact_ledgers = 0` Permanently Bricks Contract Instance) | **Medium** | **Resolved** (constructor validation added) |
 | **M-02** | Metered Escrow Capital Lockup: Buyer Has No Early Exit If Seller Fails to Deliver or Disappears | **Medium** | Documented Operational Constraint |
 | **L-01** | Inconsistent Trailing Colon in Domain Separation Constants (`RECEIPT_DOMAIN`) | **Low** | Acknowledged Wire Compatibility |
@@ -97,8 +97,14 @@ Neither the **contract address** (`env.current_contract_address()`) nor the **ne
 #### 2. Impact & Exploitation Scenario
 If an agent purchases a service on testnet with buyer Alice and seller Bob using nonce $N$ and condition $H$, and the verifier signs a `DENY` or partial `ALLOW` attestation, an adversary could replay that attestation on pubnet if the same parameters are used. Similarly, signatures can be replayed across multiple deployed instances.
 
-#### 3. Resolution Plan (Scheduled for Milestone P8-03)
-Before deploying to pubnet, incorporate `contract` address into `pact_id_preimage` across Rust `hashing.rs` and TypeScript `hashing.ts`.
+#### 3. Resolution (ADR-027, 2026-12-05)
+`pact_id` is now `sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce_u64_be ‖ condition_hash)`.
+`open` passes `env.current_contract_address()`; off-chain M0 pacts pass the USDC SAC. A Soroban
+contract address is derived from the network ID, so the id differs per network and per instance,
+and every attestation, voucher, delivery receipt and receipt leaf commits to it. Covered by
+`pact_id_differs_across_deployments`, `verdict_cannot_be_replayed_on_another_deployment` and the
+third case of `test-vectors/pact_id.json`. Kit `hashing.ts` and Studio `lib/pact-id.ts` follow
+against the same vectors.
 
 ---
 
