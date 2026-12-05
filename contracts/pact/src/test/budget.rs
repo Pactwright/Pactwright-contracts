@@ -50,7 +50,9 @@ fn budget_record_verdict() {
 }
 
 // measured (partial settle, two transfers, the worst case): cpu 1_073_058, mem 1_475_617.
-// A full settle (one transfer) measures cpu 889_671, mem 1_438_667.
+// A full settle (one transfer) measures cpu 889_671, mem 1_438_667. A settle whose buyer
+// refund is held (ADR-028: one transfer plus one failed try_transfer and a write) measures
+// cpu 1_089_006, mem 1_492_062, also under this limit.
 #[test]
 #[budget_lt(cpu = 1_240_000, mem = 1_700_000)]
 fn budget_settle() {
@@ -81,6 +83,23 @@ fn budget_close_meter() {
     let signature = f.sign_usage(&pact_id, 500);
     reset(&env);
     f.pact.close_meter(&pact_id, &500, &signature);
+}
+
+// measured: cpu 876_609, mem 1_427_226 (ADR-028)
+#[test]
+#[budget_lt(cpu = 1_010_000, mem = 1_650_000)]
+fn budget_claim_refund() {
+    use soroban_sdk::{testutils::IssuerFlags, token::StellarAssetClient};
+    let (f, env) = setup();
+    let pact_id = f.open(1);
+    f.verdict(&pact_id, Verdict::Allow, CAP / 2);
+    f.sac.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let sac = StellarAssetClient::new(&f.env, &f.token.address);
+    sac.set_authorized(&f.buyer, &false);
+    f.pact.settle(&pact_id, &(CAP / 2));
+    sac.set_authorized(&f.buyer, &true);
+    reset(&env);
+    f.pact.claim_refund(&pact_id);
 }
 
 /// Product target (PRD §8): a settle costs well under the per-transaction CPU ceiling.

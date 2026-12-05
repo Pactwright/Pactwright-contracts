@@ -4,7 +4,7 @@
 use soroban_sdk::{token::TokenClient, Address, BytesN, Env};
 
 use crate::errors::Error;
-use crate::events::{Opened, ReleaseReason, Released, Settled};
+use crate::events::{Opened, RefundClaimed, ReleaseReason, Released, Settled};
 use crate::hashing;
 use crate::storage;
 use crate::types::{Metering, OpenParams, Pact, PactState, Silence};
@@ -14,6 +14,47 @@ pub(crate) fn pay_out(env: &Env, token: &Address, to: &Address, amount: i128) {
     if amount > 0 {
         TokenClient::new(env, token).transfer(&env.current_contract_address(), to, &amount);
     }
+}
+
+/// Returns the buyer's share of a settlement. If the buyer cannot receive the token right now
+/// (no trustline, deauthorized), the amount is held for `claim_refund` instead of failing the
+/// whole settlement: otherwise a buyer could block the seller's payment until the settle
+/// deadline and then `release` the full cap (internal review 2026-12-05, ADR-028).
+pub(crate) fn refund_buyer(
+    env: &Env,
+    token: &Address,
+    pact_id: &BytesN<32>,
+    buyer: &Address,
+    amount: i128,
+) {
+    if amount <= 0 {
+        return;
+    }
+    let sent =
+        TokenClient::new(env, token).try_transfer(&env.current_contract_address(), buyer, &amount);
+    if !matches!(sent, Ok(Ok(()))) {
+        storage::write_refund_owed(env, pact_id, amount);
+    }
+}
+
+/// No auth; pays a refund held by `settle` / `close_meter` to the pact's buyer (ADR-028).
+pub(crate) fn claim_refund(env: &Env, pact_id: BytesN<32>) -> Result<(), Error> {
+    let config = storage::read_config(env)?;
+    let pact = storage::read_pact(env, &pact_id)?;
+    let owed = storage::read_refund_owed(env, &pact_id);
+    if owed <= 0 {
+        return Err(Error::NothingToClaim);
+    }
+    storage::remove_refund_owed(env, &pact_id);
+    pay_out(env, &config.token, &pact.buyer, owed);
+    storage::bump_instance(env);
+
+    RefundClaimed {
+        pact_id,
+        to_buyer: owed,
+    }
+    .publish(env);
+    Ok(())
 }
 
 /// Buyer auth. Checks: `cap > 0`; `buyer != seller`; `now < verdict_deadline <=
@@ -132,7 +173,7 @@ pub(crate) fn settle(env: &Env, pact_id: BytesN<32>, actual: i128) -> Result<(),
 
     let to_buyer = pact.cap - actual;
     pay_out(env, &config.token, &pact.seller, actual);
-    pay_out(env, &config.token, &pact.buyer, to_buyer);
+    refund_buyer(env, &config.token, &pact_id, &pact.buyer, to_buyer);
 
     pact.state = PactState::Settled;
     pact.paid_to_seller = actual;

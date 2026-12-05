@@ -22,4 +22,6 @@ pub enum Error {
     NotMetered = 13,
     IsMetered = 14,
     Unauthorized = 15,
+    /// `claim_refund`: no refund is held for this pact (ADR-028).
+    NothingToClaim = 16,
 }

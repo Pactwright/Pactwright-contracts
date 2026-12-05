@@ -205,6 +205,8 @@ All domain prefixes differ from each other and from Witness's `conditional-relea
 | `release(pact_id)` | none | `Denied`; **or** `Funded ∧ not metered ∧ silence = Refund ∧ now > verdict_deadline`; **or** `(Funded ∨ Allowed) ∧ now > settle_deadline` | Full escrow → buyer → `Released` |
 | `get_pact`, `get_config` | — | — | Reads |
 | `extend_pact_ttl(pact_id)` | none | non-terminal | TTL bump |
+| `claim_refund(pact_id)` | none | a refund is held for the pact (`settle` / `close_meter` could not push the buyer's share, ADR-028) | Held amount → buyer; `refund_claimed` |
+| `get_refund_owed(pact_id) → i128` | none | — | Held amount, or 0 |
 
 The release rules mean: a DENY refunds at once; a silent verifier triggers the agreed
 silence policy; a seller who never settles (or whose USDC trustline is frozen) lets the
@@ -621,6 +623,7 @@ JSON logs with `pact_id`; metrics per stage (latency, failures, verdict mix, spo
 | ADR-015 | Hashing and test vectors owned by `pactwright-contracts` | Accepted (v0.2) |
 | ADR-016 | **Retired, unused.** A `Pactwright-Kit` copy of ADR-004 (facilitator `pact` scheme) was numbered 016; it is now filed under its own number as `Pactwright-Kit/docs/adr/ADR-004-facilitator-pact-scheme.md`. 016 stays retired — ADR-017 was numbered past it for this reason, so reusing it would recreate the collision | Retired (2026-10-31, Kit issue 112) |
 | ADR-017 | M1 (`upto`) stays out of scope; ROADMAP P9-06 dropped with a re-open trigger | Accepted (2026-10-31) |
+| ADR-028 | A buyer refund that can't be pushed during `settle` / `close_meter` is held for `claim_refund`; fixes internal review H-03 (buyer blocks settlement, then releases the full cap) | Accepted (2026-12-05) |
 | ADR-027 | `pact_id` commits to the contract address (`pact` for M2, USDC SAC for M0); fixes audit finding H-02, cross-deployment and cross-network replay | Accepted (2026-12-05) |
 
 ## 16. Design review log (v0.1 → v0.2)

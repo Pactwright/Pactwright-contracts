@@ -10,6 +10,7 @@ Defined in `contracts/pact/src/events.rs` with `#[contractevent]`. Every event h
 | `settled` | `settle` | `pact_id`, `to_seller: i128`, `to_buyer: i128` |
 | `meter_closed` | `close_meter` | `pact_id`, `units: u32`, `to_seller: i128`, `to_buyer: i128` |
 | `released` | `release` | `pact_id`, `reason: ReleaseReason` (Denied = 1, Silence = 2, Deadline = 3), `to_buyer: i128` |
+| `refund_claimed` | `claim_refund` | `pact_id`, `to_buyer: i128` (a refund `settle` / `close_meter` could not push and held, ADR-028; not a terminal transition) |
 | `verifier_set` | `set_verifier` | `key: BytesN<32>` |
 
 Amounts are stroops of the configured token (USDC SAC, 7 decimals). Exactly one of `settled`,

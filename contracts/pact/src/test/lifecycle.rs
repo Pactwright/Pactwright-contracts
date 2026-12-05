@@ -617,3 +617,87 @@ fn usage_voucher_vector_signature_verifies_on_chain() {
     f.pact.close_meter(&pact_id, &12, &signature);
     assert_eq!(f.balance(&f.seller), 12_000);
 }
+
+/// Makes transfers to the buyer fail, as a buyer that removed its USDC trustline would.
+fn block_buyer(f: &Fixture, blocked: bool) {
+    use soroban_sdk::{testutils::IssuerFlags, token::StellarAssetClient};
+    f.sac.issuer().set_flag(IssuerFlags::RevocableFlag);
+    StellarAssetClient::new(&f.env, &f.token.address).set_authorized(&f.buyer, &!blocked);
+}
+
+/// ADR-028 (internal review 2026-12-05): a buyer that cannot receive the token used to make
+/// `settle` fail, wait out the settle deadline, then `release` the whole cap. Now the seller is
+/// paid, the buyer's share is held, and the pact is terminal.
+#[test]
+fn settle_pays_seller_and_holds_refund_when_buyer_cannot_receive() {
+    let f = Fixture::new();
+    let pact_id = f.open(1);
+    f.verdict(&pact_id, Verdict::Allow, CAP / 2);
+    let seller_before = f.balance(&f.seller);
+    block_buyer(&f, true);
+
+    f.pact.settle(&pact_id, &(CAP / 2));
+    assert_eq!(f.balance(&f.seller), seller_before + CAP / 2);
+    assert_eq!(f.pact.get_refund_owed(&pact_id), CAP / 2);
+    assert_eq!(f.escrow_balance(), CAP / 2);
+    let pact = f.pact.get_pact(&pact_id);
+    assert_eq!(pact.state, PactState::Settled);
+    assert_eq!(pact.paid_to_seller + pact.returned_to_buyer, CAP);
+
+    // The old attack: past the deadline, release finds a terminal pact.
+    f.advance_to(f.now() + SETTLE_LEDGERS + 1);
+    block_buyer(&f, false);
+    assert_eq!(f.pact.try_release(&pact_id), Err(Ok(Error::InvalidState)));
+
+    // The buyer still gets exactly its share, once.
+    let buyer_before = f.balance(&f.buyer);
+    f.pact.claim_refund(&pact_id);
+    assert_eq!(f.balance(&f.buyer), buyer_before + CAP / 2);
+    assert_eq!(f.pact.get_refund_owed(&pact_id), 0);
+    assert_eq!(f.escrow_balance(), 0);
+    assert_eq!(
+        f.pact.try_claim_refund(&pact_id),
+        Err(Ok(Error::NothingToClaim))
+    );
+}
+
+#[test]
+fn close_meter_pays_seller_and_holds_refund_when_buyer_cannot_receive() {
+    let f = Fixture::new();
+    let pact_id = f.pact.open(&f.metered_params(1));
+    let signature = f.sign_usage(&pact_id, 500);
+    block_buyer(&f, true);
+    f.pact.close_meter(&pact_id, &500, &signature);
+    let to_seller = 500 * 1_000;
+    assert_eq!(f.pact.get_refund_owed(&pact_id), CAP - to_seller);
+    assert_eq!(f.pact.get_pact(&pact_id).state, PactState::Settled);
+    assert_eq!(f.pact.try_release(&pact_id), Err(Ok(Error::InvalidState)));
+    // Claiming while the buyer still can't receive fails and keeps the refund held.
+    assert!(f.pact.try_claim_refund(&pact_id).is_err());
+    assert_eq!(f.pact.get_refund_owed(&pact_id), CAP - to_seller);
+    block_buyer(&f, false);
+    f.pact.claim_refund(&pact_id);
+    assert_eq!(f.escrow_balance(), 0);
+}
+
+#[test]
+fn claim_refund_rejects_a_pact_with_nothing_held() {
+    let f = Fixture::new();
+    let pact_id = f.open(1);
+    assert_eq!(
+        f.pact.try_claim_refund(&pact_id),
+        Err(Ok(Error::NothingToClaim))
+    );
+    f.verdict(&pact_id, Verdict::Allow, CAP / 2);
+    f.pact.settle(&pact_id, &(CAP / 2));
+    assert_eq!(f.pact.get_refund_owed(&pact_id), 0);
+    assert_eq!(
+        f.pact.try_claim_refund(&pact_id),
+        Err(Ok(Error::NothingToClaim))
+    );
+    let missing = BytesN::from_array(&f.env, &[9; 32]);
+    assert_eq!(
+        f.pact.try_claim_refund(&missing),
+        Err(Ok(Error::PactNotFound))
+    );
+}

@@ -22,6 +22,7 @@ source = "pactwright-deployer"   # stellar CLI identity (F-11)
 #   settle          cpu 1_240_000  mem 1_700_000
 #   release         cpu 1_010_000  mem 1_640_000
 #   close_meter     cpu 1_800_000  mem 1_710_000
+#   claim_refund    cpu 1_010_000  mem 1_650_000   (ADR-028; Tier B pending the testnet redeploy)
 #
 # -- Tier B (testnet, real transactions) -------------------------------------
 # Measured by scripts/bench-testnet.sh (ROADMAP C-21): a scripted stateful flow, because

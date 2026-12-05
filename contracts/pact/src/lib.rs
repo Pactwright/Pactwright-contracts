@@ -83,6 +83,16 @@ impl PactContract {
         lifecycle::release(&env, pact_id)
     }
 
+    /// Pays the buyer a refund that `settle` / `close_meter` could not push to it (ADR-028). No auth.
+    pub fn claim_refund(env: Env, pact_id: BytesN<32>) -> Result<(), Error> {
+        lifecycle::claim_refund(&env, pact_id)
+    }
+
+    /// The refund held for the buyer of `pact_id`, in stroops; 0 when none (ADR-028).
+    pub fn get_refund_owed(env: Env, pact_id: BytesN<32>) -> i128 {
+        storage::read_refund_owed(&env, &pact_id)
+    }
+
     pub fn get_pact(env: Env, pact_id: BytesN<32>) -> Result<Pact, Error> {
         storage::read_pact(&env, &pact_id)
     }

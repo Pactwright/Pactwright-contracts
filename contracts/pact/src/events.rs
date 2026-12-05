@@ -62,6 +62,14 @@ pub struct Released {
     pub to_buyer: i128,
 }
 
+/// A refund held by `settle` / `close_meter` was paid to the buyer (ADR-028).
+#[contractevent(topics = ["pact", "refund_claimed"])]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RefundClaimed {
+    pub pact_id: BytesN<32>,
+    pub to_buyer: i128,
+}
+
 #[contractevent(topics = ["pact", "verifier_set"])]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerifierSet {

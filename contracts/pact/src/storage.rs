@@ -21,6 +21,9 @@ pub enum DataKey {
     Config,
     /// Persistent storage, one entry per pact.
     Pact(BytesN<32>),
+    /// Persistent storage: the buyer's share of a settled pact that could not be pushed to the
+    /// buyer, waiting for `claim_refund` (ADR-028). Absent when nothing is held.
+    RefundOwed(BytesN<32>),
 }
 
 pub(crate) fn bump_instance(env: &Env) {
@@ -83,4 +86,27 @@ pub(crate) fn extend_pact_ttl(env: &Env, pact_id: &BytesN<32>) -> Result<(), Err
     extend_pact_to(env, pact_id, extend_to);
     bump_instance(env);
     Ok(())
+}
+
+/// The refund held for `pact_id`, or 0.
+pub(crate) fn read_refund_owed(env: &Env, pact_id: &BytesN<32>) -> i128 {
+    env.storage()
+        .persistent()
+        .get(&DataKey::RefundOwed(pact_id.clone()))
+        .unwrap_or(0)
+}
+
+/// Holds `amount` for the buyer, live for as long as the network allows.
+pub(crate) fn write_refund_owed(env: &Env, pact_id: &BytesN<32>, amount: i128) {
+    let key = DataKey::RefundOwed(pact_id.clone());
+    let storage = env.storage().persistent();
+    storage.set(&key, &amount);
+    let max = env.storage().max_ttl();
+    storage.extend_ttl(&key, max, max);
+}
+
+pub(crate) fn remove_refund_owed(env: &Env, pact_id: &BytesN<32>) {
+    env.storage()
+        .persistent()
+        .remove(&DataKey::RefundOwed(pact_id.clone()));
 }

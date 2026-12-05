@@ -3,7 +3,7 @@
 > **This is not an independent audit.** It is a review by the Pactwright maintainers, written to
 > prepare for one. No audit firm has been selected or engaged yet (`P8-01`), so `P8-02` ("fix the
 > audit findings; publish the report") stays open until an independent audit's findings are fixed
-> and its report is published. **H-02 is resolved in code (ADR-027, 2026-12-05)**; the pubnet deploy (`P8-03`) still waits on the independent audit (`P8-01`, `P8-02`).
+> and its report is published. **H-02 is resolved in code (ADR-027, 2026-12-05)**; the pubnet deploy (`P8-03`) still waits on the independent audit (`P8-01`, `P8-02`). A second internal review on 2026-12-05 found and fixed **H-03** (ADR-028) and left **M-03** open: see [INTERNAL_REVIEW_2026-12-05.md](INTERNAL_REVIEW_2026-12-05.md).
 
 **Target:** `Pactwright/Pactwright-contracts` (`contracts/pact` at commit `c99cf0c`)  
 **Review method:** Line-by-line manual review of the pact state machine, Soroban TTL & state archival rules, cryptographic key trust models, and cross-language byte-for-byte hashing parity (`hashing.rs` ↔ `tools/pact-sign` ↔ `hashing.ts`).  

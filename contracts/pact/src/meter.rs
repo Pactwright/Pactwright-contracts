@@ -6,7 +6,7 @@ use soroban_sdk::{BytesN, Env};
 use crate::errors::Error;
 use crate::events::MeterClosed;
 use crate::hashing;
-use crate::lifecycle::pay_out;
+use crate::lifecycle::{pay_out, refund_buyer};
 use crate::storage;
 use crate::types::{Metering, PactState, UsageVoucher};
 
@@ -54,7 +54,7 @@ pub(crate) fn close_meter(
 
     let to_buyer = pact.cap - actual;
     pay_out(env, &config.token, &pact.seller, actual);
-    pay_out(env, &config.token, &pact.buyer, to_buyer);
+    refund_buyer(env, &config.token, &pact_id, &pact.buyer, to_buyer);
 
     pact.state = PactState::Settled;
     pact.allowed_amount = actual;

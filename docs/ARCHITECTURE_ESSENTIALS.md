@@ -45,7 +45,7 @@
 - Merkle: sorted-pair SHA-256 (= Accensa `ReceiptAnchor` / `verifyReceipt()`).
 
 ## 6. `pact` contract [§4]
-- Entrypoints: `__constructor`, `set_verifier`, `open(OpenParams)`, `record_verdict`, `settle` (seller), `close_meter` (seller), `release`, `get_pact`, `get_config`, `extend_pact_ttl`.
+- Entrypoints: `__constructor`, `set_verifier`, `open(OpenParams)`, `record_verdict`, `settle` (seller), `close_meter` (seller), `release`, `claim_refund` (ADR-028), `get_refund_owed`, `get_pact`, `get_config`, `extend_pact_ttl`. A buyer refund that can't be pushed during `settle` / `close_meter` is held for `claim_refund`; the seller is always paid.
 - States: `Funded → Allowed | Denied → Settled | Released`; metered: `Funded → Settled | Released`.
 - Types: `OpenParams`, `Pact`, `VerdictAttestation` (with `amount` for partial delivery), `UsageVoucher`, `Metering{None | Units(MeterTerms{unit_price, meter_key})}`, `Silence{Refund, Pay}`, `Config{admin, token, verifier, max_pact_ledgers}`.
 - Events `("pact", opened|verdict|settled|meter_closed|released|verifier_set)`.

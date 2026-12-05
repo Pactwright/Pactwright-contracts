@@ -44,6 +44,7 @@ pub struct Fixture {
     pub token: TokenClient<'static>,
     pub pact: PactContractClient<'static>,
     pub verifier: SigningKey,
+    pub sac: soroban_sdk::testutils::StellarAssetContract,
 }
 
 impl Fixture {
@@ -82,6 +83,7 @@ impl Fixture {
             token,
             pact,
             verifier,
+            sac,
         }
     }
 
