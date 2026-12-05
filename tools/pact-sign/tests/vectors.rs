@@ -42,6 +42,7 @@ fn pact_id_matches_vectors() {
         let out = run(
             &[
                 "pact-id",
+                &c.input("contract"),
                 &c.input("buyer"),
                 &c.input("seller"),
                 &c.input("nonce"),

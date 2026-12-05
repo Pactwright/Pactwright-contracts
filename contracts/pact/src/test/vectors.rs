@@ -101,34 +101,57 @@ fn pact_id_vectors() {
     let (g1, g1s) = g_address(&env, 1);
     let (g2, g2s) = g_address(&env, 2);
     let (c3, c3s) = c_address(&env, 3);
+    let (k4, k4s) = c_address(&env, 4);
+    let (k5, k5s) = c_address(&env, 5);
+    // The last case repeats the first case's terms under another contract: same buyer,
+    // seller, nonce and condition, different id (ADR-027, audit finding H-02).
     let inputs = [
         (
             "G buyer, G seller",
+            (k4.clone(), k4s.clone()),
             (g1.clone(), g1s.clone()),
+            (g2.clone(), g2s.clone()),
+            0u64,
+            0x11u8,
+        ),
+        (
+            "G buyer, C seller",
+            (k4, k4s),
+            (g1.clone(), g1s.clone()),
+            (c3, c3s),
+            u64::MAX,
+            0xabu8,
+        ),
+        (
+            "same terms, another contract",
+            (k5, k5s),
+            (g1, g1s),
             (g2, g2s),
             0u64,
             0x11u8,
         ),
-        ("G buyer, C seller", (g1, g1s), (c3, c3s), u64::MAX, 0xabu8),
     ];
     let cases = inputs
         .iter()
-        .map(|(name, (buyer, buyer_s), (seller, seller_s), nonce, fill)| {
-            let condition = b32(&env, *fill);
-            let preimage = hashing::pact_id_preimage(&env, buyer, seller, *nonce, &condition);
-            let id = hashing::pact_id(&env, buyer, seller, *nonce, &condition);
-            format!(
-                "{{\"name\": \"{name}\", \"input\": {{\"buyer\": \"{buyer_s}\", \"seller\": \"{seller_s}\", \"nonce\": \"{nonce}\", \"condition_hash\": \"{}\"}}, \"preimage\": \"{}\", \"output\": \"{}\"}}",
-                hex(&condition.to_array()),
-                bytes_hex(&preimage),
-                hex(&id.to_array())
-            )
-        })
+        .map(
+            |(name, (contract, contract_s), (buyer, buyer_s), (seller, seller_s), nonce, fill)| {
+                let condition = b32(&env, *fill);
+                let preimage =
+                    hashing::pact_id_preimage(&env, contract, buyer, seller, *nonce, &condition);
+                let id = hashing::pact_id(&env, contract, buyer, seller, *nonce, &condition);
+                format!(
+                    "{{\"name\": \"{name}\", \"input\": {{\"contract\": \"{contract_s}\", \"buyer\": \"{buyer_s}\", \"seller\": \"{seller_s}\", \"nonce\": \"{nonce}\", \"condition_hash\": \"{}\"}}, \"preimage\": \"{}\", \"output\": \"{}\"}}",
+                    hex(&condition.to_array()),
+                    bytes_hex(&preimage),
+                    hex(&id.to_array())
+                )
+            },
+        )
         .collect();
     check_or_write(
         "pact_id",
         render(
-            "sha256(xdr(buyer) || xdr(seller) || nonce_u64_be || condition_hash)",
+            "sha256(xdr(contract) || xdr(buyer) || xdr(seller) || nonce_u64_be || condition_hash)",
             ENCODING,
             cases,
         ),

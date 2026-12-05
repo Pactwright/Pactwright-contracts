@@ -39,24 +39,35 @@ pub fn nonce_from_key(env: &Env, idempotency_key: &Bytes) -> u64 {
     u64::from_be_bytes(first)
 }
 
-/// Preimage of `pact_id`: `xdr(buyer) ‖ xdr(seller) ‖ nonce_u64_be ‖ condition_hash`.
+/// Preimage of `pact_id`:
+/// `xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce_u64_be ‖ condition_hash`.
+///
+/// `contract` binds the id to one deployment on one network (ADR-027, audit finding H-02):
+/// a Soroban contract address is derived from the network passphrase, so the same buyer,
+/// seller, nonce and condition give a different id on another network or another instance.
+/// Verdict attestations, usage vouchers, delivery receipts and receipt leaves all commit to
+/// `pact_id`, so none of them can be replayed across deployments. On-chain (M2) `contract`
+/// is the `pact` contract itself; off-chain M0 uses the payment token contract.
 pub fn pact_id_preimage(
     env: &Env,
+    contract: &Address,
     buyer: &Address,
     seller: &Address,
     nonce: u64,
     condition_hash: &BytesN<32>,
 ) -> Bytes {
-    let mut data = buyer.clone().to_xdr(env);
+    let mut data = contract.clone().to_xdr(env);
+    data.append(&buyer.clone().to_xdr(env));
     data.append(&seller.clone().to_xdr(env));
     data.extend_from_array(&nonce.to_be_bytes());
     data.append(&as_bytes(env, condition_hash));
     data
 }
 
-/// `sha256(xdr(buyer) ‖ xdr(seller) ‖ nonce_u64_be ‖ condition_hash)`
+/// `sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce_u64_be ‖ condition_hash)`
 pub fn pact_id(
     env: &Env,
+    contract: &Address,
     buyer: &Address,
     seller: &Address,
     nonce: u64,
@@ -64,7 +75,7 @@ pub fn pact_id(
 ) -> BytesN<32> {
     sha256(
         env,
-        &pact_id_preimage(env, buyer, seller, nonce, condition_hash),
+        &pact_id_preimage(env, contract, buyer, seller, nonce, condition_hash),
     )
 }
 
