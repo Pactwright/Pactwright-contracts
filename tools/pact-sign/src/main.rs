@@ -6,41 +6,63 @@
 //! pact-sign verdict <pact_id> <condition_hash> <envelope_hash> <allow|deny> <amount> <issued_ledger>
 //! pact-sign usage <pact_id> <units>
 //! pact-sign pubkey
+//! pact-sign keygen [--seed <32-byte-hex>] [--format json|env]
+//! pact-sign verify-vectors --dir <path>
+//! pact-sign verify-merkle --leaf <hex> --root <hex> --proof '<json array>' [--verbose]
+//! pact-sign verify-merkle --certificate <path> [--verbose]
 //! ```
-//! Hashes and keys are lowercase hex. Signing commands read the signer's Stellar secret seed
-//! (`S…`) from `PACT_SIGN_SECRET`, never from arguments, and print the signature as hex.
+//! Hashes and keys are lowercase hex. Signing commands read the signer's key from
+//! `PACT_SIGN_SECRET_HEX` (32-byte hex) or `PACT_SIGN_SECRET` (Stellar secret seed `S…`), never
+//! from arguments, and print the signature as hex. `verdict`, `usage` and `pact-id` also accept
+//! `--stdin` with a JSON payload.
+
+mod io;
+mod keygen;
+mod merkle;
+mod verify_vectors;
 
 use std::{env, process::exit};
 
 use ed25519_dalek::{Signer, SigningKey};
 use pactwright_pact::{hashing, UsageVoucher, Verdict, VerdictAttestation};
+use serde_json::Value;
 use soroban_sdk::{Address, BytesN, Env};
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    hex::encode(bytes)
+}
+
+pub(crate) fn parse_hex32(value: &str) -> Result<[u8; 32], String> {
+    let trimmed = value.trim();
+    if trimmed.len() != 64 {
+        return Err(format!(
+            "expected 32-byte hex (64 hex characters), got {} characters",
+            trimmed.len()
+        ));
+    }
+    let raw = hex::decode(trimmed).map_err(|_| "not valid hexadecimal".to_string())?;
+    raw.try_into().map_err(|_| "expected 32 bytes".to_string())
 }
 
 fn bytes32(env: &Env, value: &str) -> BytesN<32> {
-    let raw: Vec<u8> = (0..value.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(value.get(i..i + 2).unwrap_or("x"), 16))
-        .collect::<Result<_, _>>()
-        .unwrap_or_else(|_| fail(&format!("not hex: {value}")));
-    let arr: [u8; 32] = raw
-        .try_into()
-        .unwrap_or_else(|_| fail(&format!("expected 32 bytes: {value}")));
+    let arr = parse_hex32(value).unwrap_or_else(|e| fail(&format!("{e}: {value}")));
     BytesN::from_array(env, &arr)
 }
 
-fn number<T: std::str::FromStr>(value: &str) -> T {
+pub(crate) fn number<T: std::str::FromStr>(value: &str) -> T {
     value
         .parse()
         .unwrap_or_else(|_| fail(&format!("not a number: {value}")))
 }
 
 fn signer() -> SigningKey {
-    let secret =
-        env::var("PACT_SIGN_SECRET").unwrap_or_else(|_| fail("PACT_SIGN_SECRET is not set"));
+    if let Ok(secret_hex) = env::var("PACT_SIGN_SECRET_HEX") {
+        let seed = parse_hex32(secret_hex.trim())
+            .unwrap_or_else(|_| fail("PACT_SIGN_SECRET_HEX is not a 32-byte hex seed"));
+        return SigningKey::from_bytes(&seed);
+    }
+    let secret = env::var("PACT_SIGN_SECRET")
+        .unwrap_or_else(|_| fail("PACT_SIGN_SECRET or PACT_SIGN_SECRET_HEX is not set"));
     let key = stellar_strkey::ed25519::PrivateKey::from_string(secret.trim())
         .unwrap_or_else(|_| fail("PACT_SIGN_SECRET is not a Stellar secret seed"));
     SigningKey::from_bytes(&key.0)
@@ -51,6 +73,25 @@ fn fail(message: &str) -> ! {
     exit(2)
 }
 
+fn stdin_fail(message: &str) -> ! {
+    eprintln!("pact-sign: {message}");
+    exit(1)
+}
+
+fn stdin_json() -> Value {
+    io::read_stdin_json().unwrap_or_else(|e| stdin_fail(&e))
+}
+
+fn hash_from_payload(env: &Env, value: &Value, key: &str) -> BytesN<32> {
+    let text = io::string_field(value, key).unwrap_or_else(|e| stdin_fail(&e));
+    let bytes = parse_hex32(&text).unwrap_or_else(|e| stdin_fail(&format!("field `{key}`: {e}")));
+    BytesN::from_array(env, &bytes)
+}
+
+fn field_number<T: std::str::FromStr>(value: &Value, key: &str) -> T {
+    io::parse_field(value, key).unwrap_or_else(|e| stdin_fail(&e))
+}
+
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let a = |i: usize| {
@@ -58,9 +99,43 @@ fn main() {
             .map(String::as_str)
             .unwrap_or_else(|| fail("missing argument"))
     };
+    let command = args.first().map(String::as_str);
+    if command == Some("keygen") {
+        keygen::run(&args[1..]);
+        return;
+    }
+    if command == Some("verify-vectors") {
+        verify_vectors::run(&args[1..]);
+        return;
+    }
+    if command == Some("verify-merkle") {
+        merkle::run(&args[1..]);
+        return;
+    }
+
     let env = Env::default();
     match a(0) {
         "pact-id" => {
+            if args.get(1).map(String::as_str) == Some("--stdin") {
+                let payload = stdin_json();
+                let contract =
+                    io::string_field(&payload, "contract").unwrap_or_else(|e| stdin_fail(&e));
+                let buyer = io::string_field(&payload, "buyer").unwrap_or_else(|e| stdin_fail(&e));
+                let seller =
+                    io::string_field(&payload, "seller").unwrap_or_else(|e| stdin_fail(&e));
+                let nonce: u64 = field_number(&payload, "nonce");
+                let condition = hash_from_payload(&env, &payload, "condition_hash");
+                let id = hashing::pact_id(
+                    &env,
+                    &Address::from_str(&env, &contract),
+                    &Address::from_str(&env, &buyer),
+                    &Address::from_str(&env, &seller),
+                    nonce,
+                    &condition,
+                );
+                println!("{}", hex(&id.to_array()));
+                return;
+            }
             let id = hashing::pact_id(
                 &env,
                 &Address::from_str(&env, a(1)),
@@ -72,6 +147,22 @@ fn main() {
             println!("{}", hex(&id.to_array()));
         }
         "verdict" => {
+            if args.get(1).map(String::as_str) == Some("--stdin") {
+                let payload = stdin_json();
+                let verdict =
+                    io::verdict_field(&payload, "verdict").unwrap_or_else(|e| stdin_fail(&e));
+                let attestation = VerdictAttestation {
+                    pact_id: hash_from_payload(&env, &payload, "pact_id"),
+                    condition_hash: hash_from_payload(&env, &payload, "condition_hash"),
+                    envelope_hash: hash_from_payload(&env, &payload, "envelope_hash"),
+                    verdict,
+                    amount: field_number(&payload, "amount"),
+                    issued_ledger: field_number(&payload, "issued_ledger"),
+                };
+                let digest = hashing::verdict_message(&env, &attestation).to_array();
+                println!("{}", hex(&signer().sign(&digest).to_bytes()));
+                return;
+            }
             let verdict = match a(4) {
                 "allow" => Verdict::Allow,
                 "deny" => Verdict::Deny,
@@ -89,6 +180,16 @@ fn main() {
             println!("{}", hex(&signer().sign(&digest).to_bytes()));
         }
         "usage" => {
+            if args.get(1).map(String::as_str) == Some("--stdin") {
+                let payload = stdin_json();
+                let voucher = UsageVoucher {
+                    pact_id: hash_from_payload(&env, &payload, "pact_id"),
+                    units: field_number(&payload, "units"),
+                };
+                let digest = hashing::usage_message(&env, &voucher).to_array();
+                println!("{}", hex(&signer().sign(&digest).to_bytes()));
+                return;
+            }
             let voucher = UsageVoucher {
                 pact_id: bytes32(&env, a(1)),
                 units: number(a(2)),

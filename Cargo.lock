@@ -1335,7 +1335,11 @@ name = "pact-sign"
 version = "0.0.0"
 dependencies = [
  "ed25519-dalek 3.0.0",
+ "getrandom 0.3.4",
+ "hex",
  "pactwright-pact",
+ "serde_json",
+ "sha2 0.10.9",
  "soroban-sdk",
  "stellar-strkey 1.0.0",
 ]
