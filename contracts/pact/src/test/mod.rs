@@ -3,6 +3,10 @@ extern crate std;
 
 mod budget;
 mod deadlines;
+mod edge_extend_ttl;
+mod edge_multi_pact;
+mod edge_silence_boundaries;
+mod edge_verifier_rotation;
 mod fuzz;
 mod integration;
 mod invariants;
