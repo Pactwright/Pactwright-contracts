@@ -110,6 +110,32 @@ in one repo:
      real testnet transaction, and `--check` fails the run when a recorded limit in
      [budget.toml](budget.toml) is exceeded.
 
+### Pact lifecycle
+
+A pact starts in `Funded` when the buyer's cap moves into escrow. It ends in exactly one of two
+terminal states: `Settled` (the seller was paid and any remainder went back to the buyer) or
+`Released` (the full cap went back to the buyer). Verdict-gated pacts pass through `Allowed` or
+`Denied`; metered pacts skip both and settle with `close_meter` using the buyer's signed usage.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Funded: open (buyer locks the cap)
+    Funded --> Allowed: record_verdict ALLOW
+    Funded --> Denied: record_verdict DENY
+    Allowed --> Settled: settle
+    Funded --> Settled: settle (silence = Pay, past verdict_deadline)
+    Funded --> Settled: close_meter (metered)
+    Denied --> Released: release
+    Funded --> Released: release (silence = Refund, past verdict_deadline, or past settle_deadline)
+    Allowed --> Released: release (past settle_deadline)
+    Settled --> [*]
+    Released --> [*]
+```
+
+Every transition and its preconditions are listed in the entrypoint table of
+[docs/ARCHITECTURE.md §4.4](docs/ARCHITECTURE.md#44-entrypoints); the event each transition emits is
+in [docs/EVENTS.md](docs/EVENTS.md).
+
 ## Benchmarks
 
 Measured cost per call, locally and in real testnet transactions: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).

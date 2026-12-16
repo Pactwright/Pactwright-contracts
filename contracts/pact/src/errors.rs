@@ -17,9 +17,17 @@ pub enum Error {
     SettleWindowClosed = 9,
     NotReleasable = 10,
     AttestationMismatch = 11,
-    /// Reserved: `ed25519_verify` traps on a bad signature rather than returning.
+    /// Reserved; never returned, and code 12 is not reused. The signature checks in
+    /// `record_verdict` and `close_meter` call the host's `ed25519_verify`, which traps on a
+    /// bad signature instead of returning an error. A client sees a failed simulation or
+    /// transaction carrying the host's signature-verification error, not `BadSignature`.
     BadSignature = 12,
     NotMetered = 13,
     IsMetered = 14,
+    /// Reserved; never returned, and code 15 is not reused. The authorized entrypoints
+    /// (`open`, `settle`, `close_meter`, `set_verifier`) call `require_auth` on the buyer,
+    /// seller or admin; the host enforces it and rejects a missing or invalid authorization
+    /// with its own auth error before the contract can return. A client sees a failed
+    /// simulation or transaction carrying that host auth error, not `Unauthorized`.
     Unauthorized = 15,
 }

@@ -15,6 +15,7 @@ mod edge_settle_guards;
 mod edge_silence_boundaries;
 mod edge_single_attestation;
 mod edge_verifier_rotation;
+mod events;
 mod fuzz;
 mod integration;
 mod integration_receipt_anchor;
