@@ -6,9 +6,17 @@
 //! pact-sign verdict <pact_id> <condition_hash> <envelope_hash> <allow|deny> <amount> <issued_ledger>
 //! pact-sign usage <pact_id> <units>
 //! pact-sign pubkey
+//! pact-sign verify-verdict <attestation-json-or-file> <signature-hex> <public-key-hex>
+//! pact-sign verify-usage <voucher-json-or-file> <signature-hex> <public-key-hex>
 //! ```
 //! Hashes and keys are lowercase hex. Signing commands read the signer's Stellar secret seed
 //! (`S…`) from `PACT_SIGN_SECRET`, never from arguments, and print the signature as hex.
+//! The `verify-*` commands are offline: they exit 0 for a valid signature, 1 for malformed
+//! input, and 2 for a cryptographic mismatch.
+
+mod verify_common;
+mod verify_usage;
+mod verify_verdict;
 
 use std::{env, process::exit};
 
@@ -49,6 +57,16 @@ fn signer() -> SigningKey {
 fn fail(message: &str) -> ! {
     eprintln!("pact-sign: {message}");
     exit(2)
+}
+
+fn report(result: Result<(), verify_common::VerifyError>) {
+    match result {
+        Ok(()) => println!("valid"),
+        Err(error) => {
+            eprintln!("pact-sign: {error}");
+            exit(error.exit_code())
+        }
+    }
 }
 
 fn main() {
@@ -97,6 +115,8 @@ fn main() {
             println!("{}", hex(&signer().sign(&digest).to_bytes()));
         }
         "pubkey" => println!("{}", hex(&signer().verifying_key().to_bytes())),
+        "verify-verdict" => report(verify_verdict::run(&args[1..])),
+        "verify-usage" => report(verify_usage::run(&args[1..])),
         other => fail(&format!("unknown command {other}")),
     }
 }
