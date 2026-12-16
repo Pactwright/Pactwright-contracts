@@ -20,6 +20,34 @@ resets the budget right before the call, and asserts the call alone.
 Per-transaction network ceilings (budget.toml): CPU 100,000,000 · memory 40,000,000 bytes.
 Every entrypoint uses under 2% of the CPU ceiling and under 4% of the memory ceiling.
 
+### Tier A branch costs (C-35)
+
+The happy-path rows above were taken on the released WASM `748b5dbc…5d1a4`. These were taken on
+`f9d807dd61f5a50ffe8d04bbe97cc1a3297d8f2c61dfe59b15e65550e9e4c9b5` (current `main`, which carries the
+H-02 `pact_id` binding and the #229 reserved-error doc comments) on 2026-12-17, by
+`contracts/pact/src/test/edge_budget_branches.rs`. Each row is held to the limit already published for
+its entrypoint — no limit was raised to make a branch fit.
+
+| Entrypoint | Branch measured | CPU instructions | Memory bytes | Limit held to |
+|---|---|---|---|---|
+| `settle` | full cap, one transfer | 896,684 | 1,441,582 | 1,240,000 / 1,700,000 |
+| `settle` | partial, seller + buyer transfers | 1,080,071 | 1,478,532 | 1,240,000 / 1,700,000 |
+| `settle` | `Silence::Pay`, no verdict ever issued | 892,310 | 1,440,742 | 1,240,000 / 1,700,000 |
+| `release` | `Silence::Refund` past the verdict deadline | 866,652 | 1,423,716 | 1,010,000 / 1,640,000 |
+| `release` | `Allowed` past the settle deadline | 871,026 | 1,424,556 | 1,010,000 / 1,640,000 |
+| `close_meter` | 1 unit, almost the whole cap refunded | 1,552,918 | 1,490,218 | 1,800,000 / 1,710,000 |
+| `close_meter` | units billing exactly the cap, one transfer | 1,369,531 | 1,453,268 | 1,800,000 / 1,710,000 |
+| `settle` | refused: `actual > allowed_amount` | 602,563 | 1,346,741 | 1,240,000 / 1,700,000 |
+| `close_meter` | refused: voucher beyond the cap | 615,378 | 1,351,231 | 1,800,000 / 1,710,000 |
+| `release` | refused: no release rule met | 577,067 | 1,338,234 | 1,010,000 / 1,640,000 |
+
+The gap between the two settle rows — 183,387 CPU and 36,950 memory for the second `transfer` — is
+pinned by `a_partial_settle_costs_more_than_a_full_one_by_only_the_second_transfer`, so a host call
+added to that path fails a test rather than quietly eating headroom. A refusal costs about half of a
+successful call because it aborts before any transfer. Every row sits exactly +133 CPU and +1,968 bytes over the
+same branch on `c0164894…` (`main` before #229), and the differences between branches are unchanged,
+so a doc-comment-only edit costs a constant per call and moves no branch toward its ceiling.
+
 ## Tier B: real testnet transactions (C-21)
 
 `scripts/bench-testnet.sh` runs each entrypoint as a real transaction on a dedicated bench

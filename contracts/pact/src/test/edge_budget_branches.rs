@@ -40,7 +40,7 @@ fn measure(f: &Fixture, call: impl FnOnce(&Fixture)) -> (u64, u64) {
 
 // -- settle: one transfer vs two ---------------------------------------------
 
-// measured: cpu 896_551, mem 1_439_614
+// measured: cpu 896_684, mem 1_441_582
 #[test]
 #[budget_lt(cpu = 1_240_000, mem = 1_700_000)]
 fn a_settle_that_pays_the_full_cap_stays_under_the_settle_ceiling() {
@@ -51,7 +51,7 @@ fn a_settle_that_pays_the_full_cap_stays_under_the_settle_ceiling() {
     f.pact.settle(&pact_id, &CAP);
 }
 
-// measured: cpu 1_079_938, mem 1_476_564 — the worst settle branch, and the one `budget.rs`
+// measured: cpu 1_080_071, mem 1_478_532 — the worst settle branch, and the one `budget.rs`
 // covers only at cap/2 without pinning the gap against the single-transfer path.
 #[test]
 #[budget_lt(cpu = 1_240_000, mem = 1_700_000)]
@@ -93,7 +93,7 @@ fn a_partial_settle_costs_more_than_a_full_one_by_only_the_second_transfer() {
 
 // -- settle with no verdict ---------------------------------------------------
 
-// measured: cpu 892_177, mem 1_438_774 — no `envelope_hash` write, so it lands near a full settle.
+// measured: cpu 892_310, mem 1_440_742 — no `envelope_hash` write, so it lands near a full settle.
 #[test]
 #[budget_lt(cpu = 1_240_000, mem = 1_700_000)]
 fn a_silence_pay_settle_stays_under_the_settle_ceiling() {
@@ -126,7 +126,7 @@ fn a_silence_pay_settle_pays_the_seller_the_whole_cap() {
 
 // -- release branches ---------------------------------------------------------
 
-// measured: cpu 866_519, mem 1_421_748
+// measured: cpu 866_652, mem 1_423_716
 #[test]
 #[budget_lt(cpu = 1_010_000, mem = 1_640_000)]
 fn a_silence_release_stays_under_the_release_ceiling() {
@@ -137,7 +137,7 @@ fn a_silence_release_stays_under_the_release_ceiling() {
     f.pact.release(&pact_id);
 }
 
-// measured: cpu 870_893, mem 1_422_588 — the `Allowed` state takes a different rule than the
+// measured: cpu 871_026, mem 1_424_556 — the `Allowed` state takes a different rule than the
 // `budget_release` test's `Denied` one, and still moves the whole cap in a single transfer.
 #[test]
 #[budget_lt(cpu = 1_010_000, mem = 1_640_000)]
@@ -172,7 +172,7 @@ fn a_deadline_release_pays_the_cap_rather_than_the_allowed_amount() {
 
 // -- close_meter branches -----------------------------------------------------
 
-// measured: cpu 1_552_785, mem 1_488_250 — the ed25519 check plus two transfers.
+// measured: cpu 1_552_918, mem 1_490_218 — the ed25519 check plus two transfers.
 #[test]
 #[budget_lt(cpu = 1_800_000, mem = 1_710_000)]
 fn a_meter_close_that_refunds_almost_everything_stays_under_the_close_ceiling() {
@@ -184,7 +184,7 @@ fn a_meter_close_that_refunds_almost_everything_stays_under_the_close_ceiling() 
     f.pact.close_meter(&pact_id, &units, &signature);
 }
 
-// measured: cpu 1_369_398, mem 1_451_300 — the largest billable unit count, and one transfer
+// measured: cpu 1_369_531, mem 1_453_268 — the largest billable unit count, and one transfer
 // because nothing is left to refund.
 #[test]
 #[budget_lt(cpu = 1_800_000, mem = 1_710_000)]
@@ -220,7 +220,7 @@ fn a_meter_close_at_exactly_the_cap_leaves_nothing_to_refund() {
 // A refusal has to be cheap as well as correct: it is the path an attacker repeats, and it aborts
 // before any transfer. All three measure under 620_000 cpu against ceilings of 1.01M-1.8M.
 
-// measured: cpu 602_430, mem 1_344_773
+// measured: cpu 602_563, mem 1_346_741
 #[test]
 #[budget_lt(cpu = 1_240_000, mem = 1_700_000)]
 fn a_settle_above_the_allowed_amount_fails_closed_within_the_settle_ceiling() {
@@ -234,7 +234,7 @@ fn a_settle_above_the_allowed_amount_fails_closed_within_the_settle_ceiling() {
     );
 }
 
-// measured: cpu 615_245, mem 1_349_263 — the signature is valid here, so the refusal costs the
+// measured: cpu 615_378, mem 1_351_231 — the signature is valid here, so the refusal costs the
 // full ed25519 check and still lands well under the close ceiling.
 #[test]
 #[budget_lt(cpu = 1_800_000, mem = 1_710_000)]
@@ -250,7 +250,7 @@ fn a_meter_close_beyond_the_cap_fails_closed_within_the_close_ceiling() {
     );
 }
 
-// measured: cpu 576_934, mem 1_336_266
+// measured: cpu 577_067, mem 1_338_234
 #[test]
 #[budget_lt(cpu = 1_010_000, mem = 1_640_000)]
 fn a_release_with_no_rule_met_fails_closed_within_the_release_ceiling() {
