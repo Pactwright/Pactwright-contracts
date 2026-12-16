@@ -3,6 +3,7 @@ extern crate std;
 
 mod budget;
 mod deadlines;
+mod edge_constructor;
 mod edge_extend_ttl;
 mod edge_meter_arithmetic;
 mod edge_meter_signatures;
@@ -10,6 +11,7 @@ mod edge_multi_pact;
 mod edge_no_admin_funds;
 mod edge_open_deadlines;
 mod edge_open_guards;
+mod edge_settle_guards;
 mod edge_silence_boundaries;
 mod edge_single_attestation;
 mod edge_verifier_rotation;
