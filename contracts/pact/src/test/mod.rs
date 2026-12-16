@@ -3,6 +3,10 @@ extern crate std;
 
 mod budget;
 mod deadlines;
+mod edge_meter_arithmetic;
+mod edge_meter_signatures;
+mod edge_open_deadlines;
+mod edge_single_attestation;
 mod fuzz;
 mod integration;
 mod invariants;
