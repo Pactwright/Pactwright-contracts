@@ -8,3 +8,5 @@ publish = false
 
 [dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+pactwright-pact = { path = "../pact" }
+ed25519-dalek = "3.0.0"

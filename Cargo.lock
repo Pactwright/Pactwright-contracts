@@ -1356,6 +1356,8 @@ dependencies = [
 name = "pactwright-testutils"
 version = "0.0.0"
 dependencies = [
+ "ed25519-dalek 3.0.0",
+ "pactwright-pact",
  "soroban-sdk",
 ]
 
