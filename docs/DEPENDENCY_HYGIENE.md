@@ -23,6 +23,7 @@ All dependencies in `Cargo.toml` and `Cargo.lock` are strictly pinned and audite
 
 ## 3. Vulnerability Auditing & Scanning
 
+- The `cargo-deny` CI job (`.github/workflows/ci.yml`) runs `cargo deny check` on every pull request and push to `main` through `EmbarkStudios/cargo-deny-action`, pinned to commit `bb119f768ea239e765aeaef5769558d4f21213aa` (v2.1.5). It enforces the license, advisory, ban and source policy in `deny.toml`; advisories that already exist in the pinned `soroban-sdk` 28 dependency tree are ignored there, each with a comment.
 - Automated dependabot monitoring continuously checks Rust crates against the RustSec Advisory Database.
 - High-severity and critical advisories trigger immediate remediation.
 - PR Malware Guard prevents external supply-chain tampering and unauthorized dependency substitutions.
