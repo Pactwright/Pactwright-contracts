@@ -54,11 +54,13 @@ GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H
 
 $ RPC=http://localhost:8000/soroban/rpc
 $ FB=http://localhost:8000/friendbot
+$ n=0
 $ while :; do
+    n=$((n + 1))
     code=$(curl -s -o /dev/null -w '%{http_code}' "$FB?addr=$ROOT")
     seq=$(curl -s -X POST $RPC -H 'content-type: application/json' \
             -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' | jq -r '.result.sequence')
-    echo "poll: friendbot HTTP $code, ledger $seq"
+    echo "poll $n: friendbot HTTP $code, ledger $seq"
     case "$code" in 200|400) break;; esac
     sleep 5
   done
