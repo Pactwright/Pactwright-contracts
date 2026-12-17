@@ -82,11 +82,10 @@ The `pact` escrow contract on testnet, tested and cost-bounded.
 - [x] **C-38** `docs/EVENTS.md`: decoded examples of `opened`, `verdict`, `settled` and `released` from real testnet transactions on the deployed `pact` contract, with topics, data, stroop amounts, transaction links, the `getEvents` request and CLI decode commands; `meter_closed` and `verifier_set` marked no testnet example yet — wave · T · C-19 · #87 · `test/fuzz-events-auth-coverage` (2026-12-17)
 - [x] **C-39** `test/lifecycle.rs`: one authorization test per entrypoint — `record_verdict` (none), `close_meter` (seller), `extend_pact_ttl` (none), `set_verifier` (admin, and fails without admin auth) — wave · M · C-09 · ARCH §4.4 · #90 · `test/fuzz-events-auth-coverage` (2026-12-17)
 - [x] **C-40** `scripts/verify-deployment.sh`: fetches the on-chain WASM for `pact` and `ReceiptAnchor` from `deployments/<network>.env`, hashes each with SHA-256, prints one `OK`/`MISMATCH` line per contract, exits non-zero on mismatch, fetch failure, or empty env values (including undeployed `pubnet`), with offline unit tests (`scripts/test-verify-deployment.sh`) and `DEPLOYMENTS.md` docs — wave · M · C-17 · #84 · `feat/verify-deployment-wasm-hash` (2026-12-17)
-
-- [x] **C-29** `tools/pact-sign`: `keygen` subcommand with deterministic `--seed <32-byte-hex>` or OS CSPRNG, and `--format json|env` output — wave · T · C-21 · closes #154 (2026-12-16)
-- [x] **C-30** `tools/pact-sign`: `verify-vectors --dir <path>` checks every required vector file and prints a per-file pass/fail table — wave · M · C-21 · closes #157 (2026-12-16)
-- [x] **C-31** `tools/pact-sign`: `verify-merkle` offline sorted-pair SHA-256 proof verifier with certificate JSON input and `--verbose` trace — wave · M · C-21 · ARCH §4.3, ADR-005 · closes #152 (2026-12-16)
-- [x] **C-32** `tools/pact-sign`: `--stdin` JSON piping across signing commands with `PACT_SIGN_SECRET_HEX` and 1 MiB limit — wave · M · C-21 · closes #155 (2026-12-16)
+- [x] **C-41** `tools/pact-sign`: `keygen` subcommand with deterministic `--seed <32-byte-hex>` or OS CSPRNG, and `--format json|env` output — wave · T · C-21 · closes #154 (2026-12-16)
+- [x] **C-42** `tools/pact-sign`: `verify-vectors --dir <path>` checks every required vector file and prints a per-file pass/fail table — wave · M · C-21 · closes #157 (2026-12-16)
+- [x] **C-43** `tools/pact-sign`: `verify-merkle` offline sorted-pair SHA-256 proof verifier with certificate JSON input and `--verbose` trace — wave · M · C-21 · ARCH §4.3, ADR-005 · closes #152 (2026-12-16)
+- [x] **C-44** `tools/pact-sign`: `--stdin` JSON piping across signing commands with `PACT_SIGN_SECRET_HEX` and 1 MiB limit — wave · M · C-21 · closes #155 (2026-12-16)
 
 ## Phase 7 — v1
 

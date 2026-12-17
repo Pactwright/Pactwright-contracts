@@ -6,16 +6,26 @@
 //! pact-sign verdict <pact_id> <condition_hash> <envelope_hash> <allow|deny> <amount> <issued_ledger>
 //! pact-sign usage <pact_id> <units>
 //! pact-sign pubkey
+//! pact-sign keygen [--seed <32-byte-hex>] [--format json|env]
 //! pact-sign verify-verdict <attestation-json-or-file> <signature-hex> <public-key-hex>
 //! pact-sign verify-usage <voucher-json-or-file> <signature-hex> <public-key-hex>
+//! pact-sign verify-vectors --dir <path>
+//! pact-sign verify-merkle --leaf <hex> --root <hex> --proof '<json array>' [--verbose]
+//! pact-sign verify-merkle --certificate <path> [--verbose]
 //! ```
-//! Hashes and keys are lowercase hex. Signing commands read the signer's Stellar secret seed
-//! (`S…`) from `PACT_SIGN_SECRET`, never from arguments, and print the signature as hex.
-//! The `verify-*` commands are offline: they exit 0 for a valid signature, 1 for malformed
-//! input, and 2 for a cryptographic mismatch.
+//! Hashes and keys are lowercase hex. Signing commands read the signer's key from
+//! `PACT_SIGN_SECRET_HEX` (32-byte hex) or `PACT_SIGN_SECRET` (Stellar secret seed `S…`), never
+//! from arguments, and print the signature as hex. `verdict`, `usage` and `pact-id` also accept
+//! `--stdin` with a JSON payload.
+//! The `verify-verdict` and `verify-usage` commands are offline: they exit 0 for a valid
+//! signature, 1 for malformed input, and 2 for a cryptographic mismatch.
 
+mod io;
+mod keygen;
+mod merkle;
 mod verify_common;
 mod verify_usage;
+mod verify_vectors;
 mod verify_verdict;
 
 use std::{env, process::exit};
@@ -68,6 +78,25 @@ fn signer() -> SigningKey {
 fn fail(message: &str) -> ! {
     eprintln!("pact-sign: {message}");
     exit(2)
+}
+
+fn stdin_fail(message: &str) -> ! {
+    eprintln!("pact-sign: {message}");
+    exit(1)
+}
+
+fn stdin_json() -> Value {
+    io::read_stdin_json().unwrap_or_else(|e| stdin_fail(&e))
+}
+
+fn hash_from_payload(env: &Env, value: &Value, key: &str) -> BytesN<32> {
+    let text = io::string_field(value, key).unwrap_or_else(|e| stdin_fail(&e));
+    let bytes = parse_hex32(&text).unwrap_or_else(|e| stdin_fail(&format!("field `{key}`: {e}")));
+    BytesN::from_array(env, &bytes)
+}
+
+fn field_number<T: std::str::FromStr>(value: &Value, key: &str) -> T {
+    io::parse_field(value, key).unwrap_or_else(|e| stdin_fail(&e))
 }
 
 fn report(result: Result<(), verify_common::VerifyError>) {
