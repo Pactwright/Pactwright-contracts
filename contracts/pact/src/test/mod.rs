@@ -13,6 +13,7 @@ mod edge_multi_pact;
 mod edge_no_admin_funds;
 mod edge_open_deadlines;
 mod edge_open_guards;
+mod edge_partial_amounts;
 mod edge_release_callers;
 mod edge_settle_guards;
 mod edge_silence_boundaries;
