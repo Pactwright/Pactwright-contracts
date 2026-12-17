@@ -327,5 +327,8 @@ The scaffold follows §3–5 and adds these files, which belong to the structure
 | `scripts/release-assets.sh` | Release assets (WASM, hash, bindings, vectors, notes) |
 | `docs/benchmarks/` | Raw benchmark reports (JSON) |
 | `docs/RUNBOOK-network-upgrade.md` | Protocol upgrades and testnet resets |
+| `docs/RUNBOOK-local-network.md` | Empty machine to an opened and settled pact on a local `stellar container` network, on a test token the guide deploys |
+| `docs/GLOSSARY.md` | Every term the docs, contracts and event names use, each linked to the section that specifies it |
+| `scripts/inspect-pact.sh` | Read one pact back by simulation: state, both deadlines, verifier key, amounts in tokens, error names |
 | `.github/workflows/bench-testnet.yml` | Manual Tier B run (replaces `budget-report.yml`) |
 | `.github/workflows/scorecard.yml` | OpenSSF Scorecard (all three repos) |

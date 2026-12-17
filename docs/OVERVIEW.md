@@ -506,3 +506,4 @@ scripts/bench-testnet.sh --check  # fails if any value exceeds budget.toml
 | [`scripts/bench-testnet.sh`](../scripts/bench-testnet.sh) | Runs every call as a real testnet transaction; `--check` enforces the limits |
 | [`scripts/gen_vectors.sh`](../scripts/gen_vectors.sh) | Regenerates `test-vectors/` from the contract's hashing code |
 | [`scripts/check_vendor_hashes.sh`](../scripts/check_vendor_hashes.sh) | Verifies `vendor/wasm` against `SHA256SUMS` |
+| [`scripts/inspect-pact.sh`](../scripts/inspect-pact.sh) | Reads one pact back by simulation: state, both deadlines, the verifier key, amounts in tokens, and the error *name* |

@@ -4,6 +4,11 @@ Every Pactwright deployment, with enough provenance to verify it independently.
 Machine-readable values live in [`deployments/<network>.env`](deployments/), written by
 [`scripts/deploy.sh`](scripts/deploy.sh).
 
+Reading a deployment needs no funds and no key:
+[`scripts/inspect-pact.sh`](scripts/inspect-pact.sh) prints any pact from the ids below by
+simulation. To go from an empty machine to an opened and settled pact on a throwaway local network,
+follow [`docs/RUNBOOK-local-network.md`](docs/RUNBOOK-local-network.md).
+
 ## Testnet
 
 Deployed 2026-10-28 with `scripts/deploy.sh testnet all` (stellar-cli 28.1.0, rustc 1.98.1,

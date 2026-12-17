@@ -9,6 +9,10 @@
 
 ---
 
+Every term used below — *pact*, *cap*, *attestation*, *silence policy*, a state or entrypoint name —
+is defined in [`GLOSSARY.md`](GLOSSARY.md), which links each one back to the section that specifies
+it.
+
 ## 1. Principles
 
 1. **Compose, don't rebuild.** Payment rail, refunds and receipts come from Accensa; cost gates from Tollcraft; the verdict format from Witness. Pollar, Vespi, BookerBob and the Ficha metering idea are add-ons behind adapters.
