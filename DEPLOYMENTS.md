@@ -4,6 +4,11 @@ Every Pactwright deployment, with enough provenance to verify it independently.
 Machine-readable values live in [`deployments/<network>.env`](deployments/), written by
 [`scripts/deploy.sh`](scripts/deploy.sh).
 
+Reading a deployment needs no funds and no key:
+[`scripts/inspect-pact.sh`](scripts/inspect-pact.sh) prints any pact from the ids below by
+simulation. To go from an empty machine to an opened and settled pact on a throwaway local network,
+follow [`docs/RUNBOOK-local-network.md`](docs/RUNBOOK-local-network.md).
+
 ## Testnet
 
 Deployed 2026-10-28 with `scripts/deploy.sh testnet all` (stellar-cli 28.1.0, rustc 1.98.1,
@@ -66,3 +71,21 @@ Testnet is reset periodically; after a reset, re-fund the identities and re-run
 
 None. Pubnet deployment follows the audit (ROADMAP P8-03); `scripts/deploy.sh pubnet` refuses
 to run with placeholder inputs or without `PACTWRIGHT_CONFIRM_PUBNET=yes`.
+
+## Verifying a deployment
+
+To check that the contracts deployed on-chain still run the exact WASM recorded in
+`deployments/<network>.env`, run [`scripts/verify-deployment.sh`](scripts/verify-deployment.sh)
+with `stellar-cli` 28.1.0 installed:
+
+```bash
+scripts/verify-deployment.sh testnet
+```
+
+The script fetches the live WASM for `PACT_CONTRACT_ID` and `RECEIPT_ANCHOR_ID` via
+`stellar contract fetch`, computes the SHA-256 of each binary, prints one line per contract
+(`pact` and `ReceiptAnchor`) with its on-chain hash and `OK` or `MISMATCH`, and exits non-zero
+on any mismatch, fetch error, or empty value in `deployments/<network>.env`. Running
+`scripts/verify-deployment.sh pubnet` is refused with an error while `deployments/pubnet.env`
+has empty values. Offline unit tests live in
+[`scripts/test-verify-deployment.sh`](scripts/test-verify-deployment.sh).

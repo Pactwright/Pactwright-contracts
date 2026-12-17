@@ -186,6 +186,15 @@ fn open_fails_when_buyer_cannot_fund() {
 // ---------------------------------------------------------------- record_verdict
 
 #[test]
+fn record_verdict_requires_no_auth() {
+    let f = Fixture::new();
+    let pact_id = f.open(1);
+    f.verdict(&pact_id, Verdict::Allow, CAP / 2);
+    assert!(f.env.auths().is_empty());
+    assert_eq!(f.pact.get_pact(&pact_id).state, PactState::Allowed);
+}
+
+#[test]
 fn record_verdict_allow_sets_allowed_amount() {
     let f = Fixture::new();
     let pact_id = f.open(1);
@@ -463,20 +472,24 @@ fn release_rejects_unknown_pact() {
 // ---------------------------------------------------------------- admin and reads
 
 #[test]
-fn set_verifier_requires_admin() {
+fn set_verifier_requires_admin_auth() {
     let f = Fixture::new();
     let key = public_key(&f.env, &signing_key(8));
     f.pact.set_verifier(&key);
-    assert_eq!(f.env.auths()[0].0, f.admin);
+    let auths = f.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, f.admin);
     assert_eq!(f.pact.get_config().verifier, key);
 }
 
 #[test]
 fn set_verifier_fails_without_admin_auth() {
     let f = Fixture::new();
+    let before = f.pact.get_config();
     f.env.set_auths(&[]);
     let key = public_key(&f.env, &signing_key(8));
     assert!(f.pact.try_set_verifier(&key).is_err());
+    assert_eq!(f.pact.get_config().verifier, before.verifier);
 }
 
 #[test]
@@ -493,6 +506,14 @@ fn get_pact_rejects_unknown_pact() {
     let f = Fixture::new();
     let pact_id = BytesN::from_array(&f.env, &[9; 32]);
     assert_eq!(f.pact.try_get_pact(&pact_id), Err(Ok(Error::PactNotFound)));
+}
+
+#[test]
+fn extend_pact_ttl_requires_no_auth() {
+    let f = Fixture::new();
+    let pact_id = f.open(1);
+    f.pact.extend_pact_ttl(&pact_id);
+    assert!(f.env.auths().is_empty());
 }
 
 #[test]
@@ -539,7 +560,9 @@ fn close_meter_requires_seller_auth() {
     let f = Fixture::new();
     let pact_id = f.pact.open(&f.metered_params(1));
     f.pact.close_meter(&pact_id, &1, &f.sign_usage(&pact_id, 1));
-    assert_eq!(f.env.auths()[0].0, f.seller);
+    let auths = f.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, f.seller);
 }
 
 #[test]

@@ -22,6 +22,10 @@ source = "pactwright-deployer"   # stellar CLI identity (F-11)
 #   settle          cpu 1_240_000  mem 1_700_000
 #   release         cpu 1_010_000  mem 1_640_000
 #   close_meter     cpu 1_800_000  mem 1_710_000
+# The same five limits also bound the secondary branches (partial settle, silence and deadline
+# release, metered close, and the three refusal paths) in
+# contracts/pact/src/test/edge_budget_branches.rs (issue #146, ROADMAP C-35). No limit was
+# raised to make a branch fit; branch measurements are in docs/BENCHMARKS.md.
 #
 # -- Tier B (testnet, real transactions) -------------------------------------
 # Measured by scripts/bench-testnet.sh (ROADMAP C-21): a scripted stateful flow, because
