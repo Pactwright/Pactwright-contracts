@@ -90,7 +90,8 @@ in one repo:
    - `lifecycle.rs` moves USDC through the Stellar Asset Contract and enforces the two deadlines;
      `verdict.rs` and `meter.rs` verify ed25519 signatures; `hashing.rs` is the only place a hash is
      computed.
-   - Amounts are `i128` stroops; every failure aborts with a named `panic_with_error!` code.
+   - Amounts are `i128` stroops; every failure aborts with a named `panic_with_error!` code
+     (see [docs/ERRORS.md](docs/ERRORS.md) for every code and the entrypoints that return it).
 2. `test-vectors/`, the source of truth for every hash ([README](test-vectors/README.md))
    - Eight vector files, generated from the contract's own hashing code by `scripts/gen_vectors.sh`
      and never edited by hand; `cargo test` fails when a committed file drifts from the code.
