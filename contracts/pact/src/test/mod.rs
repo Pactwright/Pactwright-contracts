@@ -24,6 +24,7 @@ mod events;
 mod fuzz;
 mod integration;
 mod integration_receipt_anchor;
+mod integration_refund_vault;
 mod invariants;
 mod lifecycle;
 mod vectors;
