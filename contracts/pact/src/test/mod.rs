@@ -27,6 +27,10 @@ mod integration_receipt_anchor;
 mod invariants;
 mod lifecycle;
 mod vectors;
+mod vectors_chained_e2e;
+mod vectors_endianness;
+mod vectors_open_params_xdr;
+mod vectors_vendor_hashes;
 
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
