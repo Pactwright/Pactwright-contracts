@@ -8,8 +8,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-18 |
-| Progress | **71 / 77 tasks (92%)** |
+| Last updated | 2026-12-19 |
+| Progress | **75 / 81 tasks (92%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
 
@@ -18,7 +18,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · 
 | Section | Tasks | Done | % |
 |---|---|---|---|
 | Foundations (this repo) | 9 | 9 | 100% |
-| Phase 1 — Contracts MVP | 52 | 52 | 100% |
+| Phase 1 — Contracts MVP | 56 | 56 | 100% |
 | Phase 7 — v1 | 1 | 1 | 100% |
 | Cross-cutting (this repo) | 9 | 9 | 100% |
 | Phase 8 — Audit and mainnet | 5 | 0 | 0% |
@@ -94,6 +94,10 @@ The `pact` escrow contract on testnet, tested and cost-bounded.
 - [x] **C-50** `test/vectors_open_params_xdr.rs`: pin OpenParams and metering ScVal encodings — wave · M · C-11 · #182 (2026-12-18)
 - [x] **C-51** `test/vectors_endianness.rs`: check integer byte order independently for nonce, amounts and ledger — wave · M · C-11 · #183 (2026-12-18)
 - [x] **C-52** `test/vectors_vendor_hashes.rs`: check every vendored WASM against SHA256SUMS and reject unlisted files — wave · M · C-14 · #184 (2026-12-18)
+- [x] **C-53** `pact-sign compute-pact-id`: prints the `nonce` (from `--idempotency-key` or `--nonce`), `condition_hash` and `pact_id`, with `--json` adding the XDR inputs and preimage; `G...`/`C...` StrKeys validated with clear errors, checked against `test-vectors/nonce.json` and `test-vectors/pact_id.json` — wave · M · C-21 · closes #151 · `wave/pact-sign-issues-151-153-156-158` (2026-12-19)
+- [x] **C-54** `pact-sign compute-receipt-leaf`: the `pactwright-receipt-v1` leaf for all four terminal transitions (`paid`, `settled`, `released`, `refunded`, or codes 1-4) from flags or `--input` JSON, with non-negative `i128` stroop amounts and an optional 32-byte `envelope_hash` that defaults to 32 zero bytes, checked against `test-vectors/receipt_leaf.json` — wave · M · C-21 · closes #153 · `wave/pact-sign-issues-151-153-156-158` (2026-12-19)
+- [x] **C-55** `pact-sign decode-xdr --type verdict|usage|open-params`: decodes base64 (padded or not, standard or URL-safe) or hex (with or without `0x`) ScVal XDR into JSON with field names, hex hashes and decimal stroop strings; truncated, trailing or corrupt bytes exit 1 — wave · M · C-21 · closes #156 · `wave/pact-sign-issues-151-153-156-158` (2026-12-19)
+- [x] **C-56** `pact-sign batch-verify --kind verdict|usage --input <file|->`: streams NDJSON records of signed attestations or vouchers line by line, skips blank lines, records each bad line by number without stopping, and prints a JSON summary (`total`, `valid`, `invalid`, `failures`), exiting non-zero when any record is invalid — wave · M · C-21 · closes #158 · `wave/pact-sign-issues-151-153-156-158` (2026-12-19)
 
 ## Phase 7 — v1
 
@@ -135,6 +139,10 @@ Ongoing work whose issues live in this repo.
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-12-19 | `wave/pact-sign-issues-151-153-156-158` (#158) | C-56 (new, `[x]`) | `tools/pact-sign/src/batch_verify.rs` adds `batch-verify`, reusing the `verify-verdict` and `verify-usage` payload parsers (now `pub(crate)`) and the contract hashing. It reads one line at a time with a 1 MiB per-line cap. Exit 0 when all records verify, 2 when any fails (summary still printed), 1 for bad flags or an unreadable file. `tests/batch_verify.rs` (9 tests) verifies every signature vector in one run and mixes in blank, malformed, tampered, wrong-key, non-object, oversized and non-UTF-8 lines, CRLF endings and stdin. No core-team path, workflow, vendor or lockfile change. Progress 74/80 (92%) → **75/81 (92%)**. |
+| 2026-12-19 | `wave/pact-sign-issues-151-153-156-158` (#156) | C-55 (new, `[x]`) | `tools/pact-sign/src/decode_xdr.rs` adds `decode-xdr`, reading `--xdr` or `--file` text and parsing it as an `ScVal` with the XDR library before converting it to `VerdictAttestation`, `UsageVoucher` or `OpenParams`. Base64 is decoded in the crate, so no dependency or `Cargo.lock` change. `tests/decode_xdr.rs` (9 tests) round-trips all three types in seven encodings, decodes the `xdr` of every `verdict_attestation.json` and `usage_voucher.json` case, and rejects truncated, trailing, mistyped and malformed input. No core-team path, workflow or vendor change. Progress 73/79 (92%) → **74/80 (92%)**. |
+| 2026-12-19 | `wave/pact-sign-issues-151-153-156-158` (#153) | C-54 (new, `[x]`) | `tools/pact-sign/src/receipt_leaf.rs` adds `compute-receipt-leaf` (hex or `--json`) through `pactwright_pact::hashing::receipt_leaf`, taking flags or a vector case as `--input`. Unknown transitions, negative, signed or overflowing amounts, bad ledgers, short hashes and mixed input modes exit 1. `tests/receipt_leaf.rs` (10 tests) runs every vector by name, by code and as JSON, checks that an omitted envelope hash equals 32 zero bytes, and that every field reaches the hash. No core-team path, workflow, vendor or lockfile change. Progress 72/78 (92%) → **73/79 (92%)**. |
+| 2026-12-19 | `wave/pact-sign-issues-151-153-156-158` (#151) | C-53 (new, `[x]`) | `tools/pact-sign/src/pact_id.rs` adds `compute-pact-id` (text or `--json` with `nonce`, `pact_id`, `xdr_inputs`, `preimage`), using `pactwright_pact::hashing` so ids match the contract. It also takes `--contract`, because `pact_id` commits to the contract address (ADR-027). Bad StrKey checksums, secret seeds, other StrKey kinds, a signed or overflowing nonce and malformed hashes exit 1 without echoing the input. `tests/pact_id.rs` (10 tests) runs every `pact_id.json` and `nonce.json` case. No core-team path, workflow, vendor or lockfile change. Progress 71/77 (92%) → **72/78 (92%)**. |
 | 2026-12-18 | `wave/vector-integrity` (#181–184) | C-49, C-50, C-51, C-52 (new, `[x]`) | Added chained receipt, OpenParams XDR, byte order and vendored WASM regression tests. |
 | 2026-12-18 | `wave/contracts-issues-91-95-139-150` (#150, #139, #95, #91) | C-46, C-47, C-48, XC-25 (all new, `[x]`) | Four issues in one branch: `pact-sign sign-delivery`/`verify-delivery` with `delivery.rs` and vector/binary/negative tests (#150, C-46); `test/integration_refund_vault.rs` covering M0 full/partial refund, double-refund, one-stroop-short, unauthorized caller and vault/escrow isolation with the vendored `refund_vault.wasm` and M2 `pact` on one SAC (#139, C-47); `scripts/deploy.sh --dry-run` validates all inputs and prints redacted `stellar` commands with no network call (#95, C-48); `docs/ERRORS.md` maps all 15 codes to names, meanings and entrypoints, checked with grep, and the README links it (#91, XC-25). No core-team path, vendor WASM, workflow or lockfile changed. |
 | 2026-12-17 | `test/edge-partial-verdict-128` (#128) | C-45 (new, `[x]`) | Added `contracts/pact/src/test/edge_partial_amounts.rs` (15 tests, wired in `test/mod.rs`) covering the partial verdict and settlement amount boundary matrix (`0`, `1`, `cap - 1`, `cap`, `cap + 1`, negative, and `cap = 1`) for both small (`10` stroops) and large USDC (`100_000_000_000` stroops) caps. Asserts exact buyer, seller, and pact-contract balance deltas and verifies `to_seller + to_buyer == cap` on every emitted `("pact", "settled")` event. Notes contract behaviour per `verdict.rs` / `lifecycle.rs`: `amount == 0` on `Verdict::Allow` and `actual == 0` on `settle` fail closed with `Error::InvalidAmount` (`Error(Contract, #5)`), while zero-to-seller / full-refund-to-buyer is delivered via `Verdict::Deny` (`amount == 0`) + `release`. No contract source, workflow, vendor, or lockfile changed. Progress 62/68 (91%) → **63/69 (91%)** (the #51 row above reconciled `main`'s counts; this branch adds C-45). |
