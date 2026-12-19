@@ -9,6 +9,8 @@
 //! pact-sign keygen [--seed <32-byte-hex>] [--format json|env]
 //! pact-sign verify-verdict <attestation-json-or-file> <signature-hex> <public-key-hex>
 //! pact-sign verify-usage <voucher-json-or-file> <signature-hex> <public-key-hex>
+//! pact-sign sign-delivery <pact_id> (--body-file <path> | --stdin)
+//! pact-sign verify-delivery <pact_id> <body-file|-> <signature-hex> <public-key-hex>
 //! pact-sign verify-vectors --dir <path>
 //! pact-sign verify-merkle --leaf <hex> --root <hex> --proof '<json array>' [--verbose]
 //! pact-sign verify-merkle --certificate <path> [--verbose]
@@ -17,9 +19,10 @@
 //! `PACT_SIGN_SECRET_HEX` (32-byte hex) or `PACT_SIGN_SECRET` (Stellar secret seed `S…`), never
 //! from arguments, and print the signature as hex. `verdict`, `usage` and `pact-id` also accept
 //! `--stdin` with a JSON payload.
-//! The `verify-verdict` and `verify-usage` commands are offline: they exit 0 for a valid
-//! signature, 1 for malformed input, and 2 for a cryptographic mismatch.
+//! The `verify-verdict`, `verify-usage` and `verify-delivery` commands are offline: they exit 0
+//! for a valid signature, 1 for malformed input, and 2 for a cryptographic mismatch.
 
+mod delivery;
 mod io;
 mod keygen;
 mod merkle;
@@ -62,7 +65,7 @@ pub(crate) fn number<T: std::str::FromStr>(value: &str) -> T {
         .unwrap_or_else(|_| fail(&format!("not a number: {value}")))
 }
 
-fn signer() -> SigningKey {
+pub(crate) fn signer() -> SigningKey {
     if let Ok(secret_hex) = env::var("PACT_SIGN_SECRET_HEX") {
         let seed = parse_hex32(secret_hex.trim())
             .unwrap_or_else(|_| fail("PACT_SIGN_SECRET_HEX is not a 32-byte hex seed"));
@@ -127,6 +130,17 @@ fn main() {
     }
     if command == Some("verify-merkle") {
         merkle::run(&args[1..]);
+        return;
+    }
+    if command == Some("sign-delivery") {
+        if let Err(error) = delivery::run_sign(&args[1..]) {
+            eprintln!("pact-sign: {error}");
+            exit(error.exit_code())
+        }
+        return;
+    }
+    if command == Some("verify-delivery") {
+        report(delivery::run_verify(&args[1..]));
         return;
     }
 
