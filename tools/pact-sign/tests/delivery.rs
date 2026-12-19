@@ -268,7 +268,8 @@ fn malformed_inputs_fail_closed_with_exit_one() {
         &seed,
         None,
     );
-    assert_exit(&out, MALFORMED, "sign missing body file");
+    // A named input file that cannot be read is an I/O error since #160 (exit 3).
+    assert_exit(&out, 3, "sign missing body file");
     let out = verify(
         &[&pact_id, path_text, &signature, &public_key, "extra"],
         None,

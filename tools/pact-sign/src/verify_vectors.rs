@@ -7,6 +7,7 @@ use pactwright_pact::{hashing, UsageVoucher, Verdict, VerdictAttestation};
 use serde_json::Value;
 use soroban_sdk::{xdr::ToXdr, Address, Bytes, BytesN, Env};
 
+use crate::error::CliError;
 use crate::parse_hex32;
 
 /// The eight required vector files (issue #157).
@@ -27,20 +28,16 @@ struct Report {
     error: Option<String>,
 }
 
-pub fn run(args: &[String]) {
-    if let Err(message) = run_inner(args) {
-        eprintln!("pact-sign: {message}");
-        std::process::exit(2);
-    }
-}
-
-fn run_inner(args: &[String]) -> Result<(), String> {
+/// Run `verify-vectors`. A missing vector directory exits 3; any required file that is missing
+/// or does not reproduce its expected outputs makes the set fail verification (exit 2), after the
+/// full per-file table has been printed.
+pub fn run(args: &[String]) -> Result<(), CliError> {
     let dir = parse_dir(args)?;
-    if !dir.exists() {
-        eprintln!(
-            "pact-sign: vector directory does not exist: {}",
+    if !dir.is_dir() {
+        return Err(CliError::io(format!(
+            "vector directory does not exist: {}",
             dir.display()
-        );
+        )));
     }
 
     let mut reports = Vec::with_capacity(REQUIRED_FILES.len());
@@ -88,15 +85,22 @@ fn run_inner(args: &[String]) -> Result<(), String> {
         );
     }
 
-    let mut failed = false;
-    for report in &reports {
-        if let Some(error) = &report.error {
-            failed = true;
-            eprintln!("pact-sign: verify-vectors: {}: {error}", report.file);
-        }
-    }
-    if failed {
-        std::process::exit(2);
+    let failures: Vec<String> = reports
+        .iter()
+        .filter_map(|report| {
+            report
+                .error
+                .as_ref()
+                .map(|error| format!("{}: {error}", report.file))
+        })
+        .collect();
+    if !failures.is_empty() {
+        return Err(CliError::verify(format!(
+            "verify-vectors: {} of {} files failed: {}",
+            failures.len(),
+            reports.len(),
+            failures.join("; ")
+        )));
     }
     Ok(())
 }

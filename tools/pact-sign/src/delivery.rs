@@ -13,7 +13,7 @@ use pactwright_pact::hashing;
 use soroban_sdk::{BytesN, Env};
 
 use crate::merkle::sha256;
-use crate::verify_common::{decode_bytes, verify_ed25519, VerifyError};
+use crate::verify_common::{decode_bytes, verify_ed25519, CliError};
 use crate::{hex, parse_hex32, signer};
 
 /// Maximum accepted body size: 16 MiB. Larger inputs are rejected before hashing.
@@ -36,7 +36,7 @@ struct Parsed {
     help: bool,
 }
 
-fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, VerifyError> {
+fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, CliError> {
     let mut parsed = Parsed {
         pact_id: None,
         body: None,
@@ -48,17 +48,17 @@ fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, VerifyErr
     let mut index = 0;
     while index < args.len() {
         let arg = args[index].as_str();
-        let value = |index: &mut usize, flag: &str| -> Result<String, VerifyError> {
+        let value = |index: &mut usize, flag: &str| -> Result<String, CliError> {
             *index += 1;
             args.get(*index)
                 .cloned()
-                .ok_or_else(|| VerifyError::malformed(format!("missing value for {flag}")))
+                .ok_or_else(|| CliError::usage(format!("missing value for {flag}")))
         };
         match arg {
             "--help" | "-h" => parsed.help = true,
             "--stdin" => {
                 if parsed.body.is_some() {
-                    return Err(VerifyError::malformed(
+                    return Err(CliError::usage(
                         "body given more than once (use one of --body-file or --stdin)",
                     ));
                 }
@@ -67,7 +67,7 @@ fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, VerifyErr
             "--body-file" => {
                 let path = value(&mut index, "--body-file")?;
                 if parsed.body.is_some() {
-                    return Err(VerifyError::malformed(
+                    return Err(CliError::usage(
                         "body given more than once (use one of --body-file or --stdin)",
                     ));
                 }
@@ -80,38 +80,38 @@ fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, VerifyErr
             "--pact-id" => {
                 let text = value(&mut index, "--pact-id")?;
                 if parsed.pact_id.replace(text).is_some() {
-                    return Err(VerifyError::malformed("duplicate flag --pact-id"));
+                    return Err(CliError::usage("duplicate flag --pact-id"));
                 }
             }
             "--signature" | "--sig" => {
                 if !allow_verify_fields {
-                    return Err(VerifyError::malformed(format!(
+                    return Err(CliError::usage(format!(
                         "unknown flag {arg} for sign-delivery"
                     )));
                 }
                 let text = value(&mut index, arg)?;
                 if parsed.signature.replace(text).is_some() {
-                    return Err(VerifyError::malformed(format!("duplicate flag {arg}")));
+                    return Err(CliError::usage(format!("duplicate flag {arg}")));
                 }
             }
             "--pubkey" | "--public-key" | "--publickey" | "--key" => {
                 if !allow_verify_fields {
-                    return Err(VerifyError::malformed(format!(
+                    return Err(CliError::usage(format!(
                         "unknown flag {arg} for sign-delivery"
                     )));
                 }
                 let text = value(&mut index, arg)?;
                 if parsed.public_key.replace(text).is_some() {
-                    return Err(VerifyError::malformed(format!("duplicate flag {arg}")));
+                    return Err(CliError::usage(format!("duplicate flag {arg}")));
                 }
             }
             _ if arg.starts_with("--body-file=") => {
                 let path = arg["--body-file=".len()..].to_string();
                 if path.is_empty() {
-                    return Err(VerifyError::malformed("--body-file requires a path"));
+                    return Err(CliError::usage("--body-file requires a path"));
                 }
                 if parsed.body.is_some() {
-                    return Err(VerifyError::malformed(
+                    return Err(CliError::usage(
                         "body given more than once (use one of --body-file or --stdin)",
                     ));
                 }
@@ -124,18 +124,18 @@ fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, VerifyErr
             _ if arg.starts_with("--pact-id=") => {
                 let text = arg["--pact-id=".len()..].to_string();
                 if parsed.pact_id.replace(text).is_some() {
-                    return Err(VerifyError::malformed("duplicate flag --pact-id"));
+                    return Err(CliError::usage("duplicate flag --pact-id"));
                 }
             }
             _ if arg.starts_with("--signature=") || arg.starts_with("--sig=") => {
                 if !allow_verify_fields {
-                    return Err(VerifyError::malformed(format!(
+                    return Err(CliError::usage(format!(
                         "unknown flag {arg} for sign-delivery"
                     )));
                 }
                 let text = arg.split_once('=').map(|(_, v)| v.to_string()).unwrap();
                 if parsed.signature.replace(text).is_some() {
-                    return Err(VerifyError::malformed("duplicate flag --signature"));
+                    return Err(CliError::usage("duplicate flag --signature"));
                 }
             }
             _ if arg.starts_with("--pubkey=")
@@ -144,17 +144,17 @@ fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, VerifyErr
                 || arg.starts_with("--key=") =>
             {
                 if !allow_verify_fields {
-                    return Err(VerifyError::malformed(format!(
+                    return Err(CliError::usage(format!(
                         "unknown flag {arg} for sign-delivery"
                     )));
                 }
                 let text = arg.split_once('=').map(|(_, v)| v.to_string()).unwrap();
                 if parsed.public_key.replace(text).is_some() {
-                    return Err(VerifyError::malformed("duplicate flag --pubkey"));
+                    return Err(CliError::usage("duplicate flag --pubkey"));
                 }
             }
             other if other.starts_with('-') && other != "-" => {
-                return Err(VerifyError::malformed(format!("unknown flag {other}")));
+                return Err(CliError::usage(format!("unknown flag {other}")));
             }
             other => parsed.positional.push(other.to_string()),
         }
@@ -163,34 +163,33 @@ fn parse(args: &[String], allow_verify_fields: bool) -> Result<Parsed, VerifyErr
     Ok(parsed)
 }
 
-fn read_body(source: &BodySource) -> Result<Vec<u8>, VerifyError> {
+fn read_body(source: &BodySource) -> Result<Vec<u8>, CliError> {
     match source {
         BodySource::Stdin => read_limited(std::io::stdin().lock(), "stdin"),
         BodySource::File(path) => {
-            let file = fs::File::open(path).map_err(|error| {
-                VerifyError::malformed(format!("cannot read body file {path}: {error}"))
-            })?;
+            let file = fs::File::open(path)
+                .map_err(|error| CliError::io(format!("cannot read body file {path}: {error}")))?;
             read_limited(file, &format!("body file {path}"))
         }
     }
 }
 
-fn read_limited<R: Read>(reader: R, label: &str) -> Result<Vec<u8>, VerifyError> {
+fn read_limited<R: Read>(reader: R, label: &str) -> Result<Vec<u8>, CliError> {
     let mut buf = Vec::new();
     reader
         .take((MAX_BODY_BYTES as u64) + 1)
         .read_to_end(&mut buf)
-        .map_err(|error| VerifyError::malformed(format!("could not read {label}: {error}")))?;
+        .map_err(|error| CliError::io(format!("could not read {label}: {error}")))?;
     if buf.len() > MAX_BODY_BYTES {
-        return Err(VerifyError::malformed(format!(
+        return Err(CliError::usage(format!(
             "{label} exceeds the maximum body size of {MAX_BODY_BYTES} bytes (16 MiB)"
         )));
     }
     Ok(buf)
 }
 
-fn parse_pact_id(text: &str) -> Result<[u8; 32], VerifyError> {
-    parse_hex32(text).map_err(|error| VerifyError::malformed(format!("pact_id: {error}")))
+fn parse_pact_id(text: &str) -> Result<[u8; 32], CliError> {
+    parse_hex32(text).map_err(|error| CliError::usage(format!("pact_id: {error}")))
 }
 
 fn digest(env: &Env, pact_id: &[u8; 32], body: &[u8]) -> [u8; 32] {
@@ -203,7 +202,7 @@ fn digest(env: &Env, pact_id: &[u8; 32], body: &[u8]) -> [u8; 32] {
 /// `pact-sign sign-delivery <pact_id> (--body-file <path> | --stdin)`
 ///
 /// Prints the 64-byte Ed25519 signature as hex over the delivery-receipt digest.
-pub fn run_sign(args: &[String]) -> Result<(), VerifyError> {
+pub fn run_sign(args: &[String]) -> Result<(), CliError> {
     let mut parsed = parse(args, false)?;
     if parsed.help {
         println!("{USAGE_SIGN}");
@@ -211,7 +210,7 @@ pub fn run_sign(args: &[String]) -> Result<(), VerifyError> {
     }
     if !parsed.positional.is_empty() {
         if parsed.pact_id.is_some() || parsed.positional.len() > 1 {
-            return Err(VerifyError::malformed(format!(
+            return Err(CliError::usage(format!(
                 "unexpected argument `{}`\n{USAGE_SIGN}",
                 parsed.positional[0]
             )));
@@ -220,15 +219,15 @@ pub fn run_sign(args: &[String]) -> Result<(), VerifyError> {
     }
     let pact_id_text = parsed
         .pact_id
-        .ok_or_else(|| VerifyError::malformed(format!("missing pact_id\n{USAGE_SIGN}")))?;
+        .ok_or_else(|| CliError::usage(format!("missing pact_id\n{USAGE_SIGN}")))?;
     let body_source = parsed
         .body
-        .ok_or_else(|| VerifyError::malformed(format!("missing body\n{USAGE_SIGN}")))?;
+        .ok_or_else(|| CliError::usage(format!("missing body\n{USAGE_SIGN}")))?;
     let pact_id = parse_pact_id(&pact_id_text)?;
     let body = read_body(&body_source)?;
     let env = Env::default();
     let digest = digest(&env, &pact_id, &body);
-    let key = signer();
+    let key = signer()?;
     println!("{}", hex(&key.sign(&digest).to_bytes()));
     Ok(())
 }
@@ -236,7 +235,7 @@ pub fn run_sign(args: &[String]) -> Result<(), VerifyError> {
 /// `pact-sign verify-delivery <pact_id> <body-file|-> <signature> <public-key>` or the named form.
 ///
 /// Exits 1 for malformed input and 2 for a cryptographic mismatch (via the caller).
-pub fn run_verify(args: &[String]) -> Result<(), VerifyError> {
+pub fn run_verify(args: &[String]) -> Result<(), CliError> {
     let mut parsed = parse(args, true)?;
     if parsed.help {
         println!("{USAGE_VERIFY}");
@@ -264,22 +263,22 @@ pub fn run_verify(args: &[String]) -> Result<(), VerifyError> {
         parsed.public_key = positional.next();
     }
     if let Some(extra) = positional.next() {
-        return Err(VerifyError::malformed(format!(
+        return Err(CliError::usage(format!(
             "unexpected argument `{extra}`\n{USAGE_VERIFY}"
         )));
     }
     let pact_id_text = parsed
         .pact_id
-        .ok_or_else(|| VerifyError::malformed(format!("missing pact_id\n{USAGE_VERIFY}")))?;
+        .ok_or_else(|| CliError::usage(format!("missing pact_id\n{USAGE_VERIFY}")))?;
     let body_source = parsed
         .body
-        .ok_or_else(|| VerifyError::malformed(format!("missing body\n{USAGE_VERIFY}")))?;
+        .ok_or_else(|| CliError::usage(format!("missing body\n{USAGE_VERIFY}")))?;
     let signature = parsed
         .signature
-        .ok_or_else(|| VerifyError::malformed(format!("missing signature\n{USAGE_VERIFY}")))?;
+        .ok_or_else(|| CliError::usage(format!("missing signature\n{USAGE_VERIFY}")))?;
     let public_key = parsed
         .public_key
-        .ok_or_else(|| VerifyError::malformed(format!("missing public key\n{USAGE_VERIFY}")))?;
+        .ok_or_else(|| CliError::usage(format!("missing public key\n{USAGE_VERIFY}")))?;
     let pact_id = parse_pact_id(&pact_id_text)?;
     // Validate the signature and key shape before reading the body so a bad hex argument fails
     // fast; verify_ed25519 repeats these checks once the digest is known.

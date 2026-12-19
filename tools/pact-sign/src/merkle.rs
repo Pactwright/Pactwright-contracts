@@ -8,6 +8,7 @@ use std::{fs, path::Path};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+use crate::error::CliError;
 use crate::parse_hex32;
 
 /// SHA-256 of `data`.
@@ -81,26 +82,20 @@ fn certificate_field<'a>(value: &'a Value, keys: &[&str]) -> Option<&'a Value> {
     keys.iter().find_map(|key| object.get(*key))
 }
 
-fn proof_from_arg(arg: &str) -> Result<Vec<[u8; 32]>, String> {
+fn proof_from_arg(arg: &str) -> Result<Vec<[u8; 32]>, CliError> {
     let trimmed = arg.trim();
     if !trimmed.starts_with('[') && Path::new(trimmed).is_file() {
-        let text =
-            fs::read_to_string(trimmed).map_err(|e| format!("could not read proof file: {e}"))?;
-        parse_proof_json(&text)
+        let text = fs::read_to_string(trimmed)
+            .map_err(|e| CliError::io(format!("could not read proof file: {e}")))?;
+        Ok(parse_proof_json(&text)?)
     } else {
-        parse_proof_json(trimmed)
+        Ok(parse_proof_json(trimmed)?)
     }
 }
 
-/// Run `verify-merkle`; all failures exit with code 2.
-pub fn run(args: &[String]) {
-    if let Err(message) = verify_command(args) {
-        eprintln!("pact-sign: {message}");
-        std::process::exit(2);
-    }
-}
-
-fn verify_command(args: &[String]) -> Result<(), String> {
+/// Run `verify-merkle`. Malformed hex, JSON or arguments exit 1, an unreadable certificate or
+/// proof file exits 3, and a proof that does not lead from the leaf to the root exits 2.
+pub fn run(args: &[String]) -> Result<(), CliError> {
     let mut leaf_arg: Option<String> = None;
     let mut root_arg: Option<String> = None;
     let mut proof_arg: Option<String> = None;
@@ -164,7 +159,7 @@ fn verify_command(args: &[String]) -> Result<(), String> {
             _ if arg.starts_with("--certificate=") => {
                 certificate_arg = Some(arg["--certificate=".len()..].to_string());
             }
-            other => return Err(format!("unknown argument `{other}` for verify-merkle")),
+            other => return Err(format!("unknown argument `{other}` for verify-merkle").into()),
         }
         i += 1;
     }
@@ -178,14 +173,17 @@ fn verify_command(args: &[String]) -> Result<(), String> {
                     .lock()
                     .take((crate::io::MAX_STDIN_BYTES + 1) as u64)
                     .read_to_string(&mut text)
-                    .map_err(|e| format!("could not read certificate from stdin: {e}"))?;
+                    .map_err(|e| {
+                        CliError::io(format!("could not read certificate from stdin: {e}"))
+                    })?;
                 if text.len() > crate::io::MAX_STDIN_BYTES {
-                    return Err("certificate stdin exceeds the 1 MiB limit".to_string());
+                    return Err("certificate stdin exceeds the 1 MiB limit".into());
                 }
                 text
             } else {
-                fs::read_to_string(&path)
-                    .map_err(|e| format!("could not read certificate `{path}`: {e}"))?
+                fs::read_to_string(&path).map_err(|e| {
+                    CliError::io(format!("could not read certificate `{path}`: {e}"))
+                })?
             };
             let value: Value = serde_json::from_str(&text)
                 .map_err(|e| format!("invalid certificate JSON: {e}"))?;
@@ -229,11 +227,11 @@ fn verify_command(args: &[String]) -> Result<(), String> {
 
     let valid = verify_and_trace(&leaf, &proof, &root, verbose);
     if !valid {
-        return Err(format!(
+        return Err(CliError::verify(format!(
             "Merkle proof invalid: computed root {}, expected {}",
             hex::encode(fold_proof(&leaf, &proof)),
             hex::encode(root)
-        ));
+        )));
     }
     println!("valid: Merkle proof verified (root {})", hex::encode(root));
     Ok(())

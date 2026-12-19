@@ -5,35 +5,38 @@ use std::{io::Read, str::FromStr};
 use pactwright_pact::Verdict;
 use serde_json::Value;
 
+use crate::error::CliError;
+
 /// Maximum accepted stdin payload: 1 MiB.
 pub const MAX_STDIN_BYTES: usize = 1024 * 1024;
 
 /// Read one JSON value from stdin, with a hard 1 MiB cap.
 ///
-/// Empty input, oversized input and malformed JSON return a clear error instead of
-/// blocking or panicking. JSON syntax errors include the line and column.
-pub fn read_stdin_json() -> Result<Value, String> {
+/// Empty input, oversized input and malformed JSON are usage errors (exit 1) with a clear
+/// message instead of blocking or panicking; JSON syntax errors include the line and column. A
+/// failed read of stdin itself is an I/O error (exit 3).
+pub fn read_stdin_json() -> Result<Value, CliError> {
     let mut buf = Vec::new();
     let limit = (MAX_STDIN_BYTES + 1) as u64;
     std::io::stdin()
         .lock()
         .take(limit)
         .read_to_end(&mut buf)
-        .map_err(|e| format!("could not read stdin: {e}"))?;
+        .map_err(|e| CliError::io(format!("could not read stdin: {e}")))?;
     if buf.len() > MAX_STDIN_BYTES {
-        return Err(format!(
+        return Err(CliError::usage(format!(
             "stdin exceeds the maximum size of {MAX_STDIN_BYTES} bytes (1 MiB)"
-        ));
+        )));
     }
     if buf.iter().all(|b| b.is_ascii_whitespace()) {
-        return Err("stdin is empty".to_string());
+        return Err(CliError::usage("stdin is empty"));
     }
     serde_json::from_slice::<Value>(&buf).map_err(|e| {
-        format!(
+        CliError::usage(format!(
             "invalid JSON on stdin at line {}, column {}: {e}",
             e.line(),
             e.column()
-        )
+        ))
     })
 }
 

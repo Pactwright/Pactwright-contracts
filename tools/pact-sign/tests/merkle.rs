@@ -235,7 +235,7 @@ fn incorrect_root_and_invalid_proof_length_fail() {
     ]);
     assert_eq!(out.status.code(), Some(2));
 
-    // A proof entry that is not 32 bytes is malformed.
+    // A proof entry that is not 32 bytes is malformed input: exit 1 since #160 (was 2).
     let short = format!("[\"{}\"]", "ab".repeat(31));
     let out = run(&[
         "verify-merkle",
@@ -246,7 +246,7 @@ fn incorrect_root_and_invalid_proof_length_fail() {
         "--proof",
         &short,
     ]);
-    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(out.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&out.stderr).contains("proof[0]"));
 }
 
@@ -274,7 +274,8 @@ fn malformed_hex_inputs_fail_cleanly() {
         let mut full = vec!["verify-merkle"];
         full.extend(refs);
         let out = run(&full);
-        assert_eq!(out.status.code(), Some(2), "args: {full:?}");
+        // Malformed input exits 1 since #160; only a proof that fails to verify exits 2.
+        assert_eq!(out.status.code(), Some(1), "args: {full:?}");
         assert!(!out.stderr.is_empty());
     }
 }

@@ -2,17 +2,12 @@
 
 use ed25519_dalek::SigningKey;
 
+use crate::error::CliError;
 use crate::parse_hex32;
 
-/// Run `keygen`. Invalid input exits with code 1 and a message that never contains secret material.
-pub fn run(args: &[String]) {
-    if let Err(message) = generate(args) {
-        eprintln!("pact-sign: {message}");
-        std::process::exit(1);
-    }
-}
-
-fn generate(args: &[String]) -> Result<(), String> {
+/// Run `keygen`. Invalid input is a usage error (exit 1) whose message never contains secret
+/// material; a failing OS random source is an I/O error (exit 3).
+pub fn run(args: &[String]) -> Result<(), CliError> {
     let mut seed: Option<[u8; 32]> = None;
     let mut format = "json";
     let mut i = 0;
@@ -43,7 +38,7 @@ fn generate(args: &[String]) -> Result<(), String> {
             _ if arg.starts_with("--format=") => {
                 format = parse_format(&arg["--format=".len()..])?;
             }
-            other => return Err(format!("unknown argument `{other}` for keygen")),
+            other => return Err(format!("unknown argument `{other}` for keygen").into()),
         }
         i += 1;
     }
@@ -52,7 +47,8 @@ fn generate(args: &[String]) -> Result<(), String> {
         Some(seed) => seed,
         None => {
             let mut seed = [0u8; 32];
-            getrandom::fill(&mut seed).map_err(|e| format!("OS random source failed: {e}"))?;
+            getrandom::fill(&mut seed)
+                .map_err(|e| CliError::io(format!("OS random source failed: {e}")))?;
             seed
         }
     };

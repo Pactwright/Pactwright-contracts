@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Versioning follows SemV
 pre-1.0 minor versions may contain breaking changes.
 
 ## [Unreleased]
+- `pact-sign`: one exit-code table for every subcommand (0 ok, 1 usage or malformed input, 2 cryptographic check failed, 3 input could not be read) and a global `--json` flag that reports failures as `{"ok":false,"code","message"}` on stderr (#160). **Behaviour change:** malformed `verify-merkle` input now exits 1 (was 2) and an unreadable `sign-delivery --body-file` exits 3 (was 1).
+- `pact-sign inspect-cert <file|->`: offline certificate summary and leaf, amount and Merkle-proof check (#161).
+- `pact-sign stroops`: exact decimal ⇄ `i128` stroop conversion with integer math only (#163).
+- `tools/pact-sign/README.md` documents every subcommand; `tests/readme_sync.rs` keeps it in sync with `--help` (#166).
 - **Breaking (hashing):** `pact_id` commits to the contract address, `sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ condition_hash)`: the `pact` contract for M2, the USDC SAC for M0. Fixes audit finding H-02 (ADR-027). `pact-sign pact-id` takes `<contract>` first; `test-vectors/pact_id.json` regenerated.
 - `SECURITY.md` no longer names an email address that does not exist; report through the private advisory form.
 - Corrected `docs/partners.md`: outreach has not been sent and no letters of support or Pollar agreement exist (F-08, F-09, XC-11).

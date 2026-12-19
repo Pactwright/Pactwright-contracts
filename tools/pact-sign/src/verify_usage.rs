@@ -8,12 +8,12 @@ use soroban_sdk::{BytesN, Env};
 
 use crate::verify_common::{
     load_json_argument, parse_verify_args, required_hex32, required_text, unwrap_payload,
-    verify_ed25519, Json, VerifyError,
+    verify_ed25519, CliError, Json,
 };
 
 const PAYLOAD_FLAGS: &[&str] = &["--voucher", "--json", "--input", "--payload", "--file"];
 
-pub fn run(args: &[String]) -> Result<(), VerifyError> {
+pub fn run(args: &[String]) -> Result<(), CliError> {
     let (payload, signature_hex, public_key_hex) = parse_input(args)?;
     let env = Env::default();
     let root = load_json_argument(&payload)?;
@@ -24,7 +24,7 @@ pub fn run(args: &[String]) -> Result<(), VerifyError> {
 
 /// Accepts `<json> <signature> <pubkey>` (or named flags), or the flat positional form
 /// `<pact_id> <units> <signature> <pubkey>` that mirrors the `usage` signing command.
-fn parse_input(args: &[String]) -> Result<(String, String, String), VerifyError> {
+fn parse_input(args: &[String]) -> Result<(String, String, String), CliError> {
     if args.len() == 4 && !args.iter().any(|arg| arg.starts_with("--")) {
         let payload = format!("{{\"pact_id\":\"{}\",\"units\":{}}}", args[0], args[1]);
         return Ok((payload, args[2].clone(), args[3].clone()));
@@ -32,18 +32,18 @@ fn parse_input(args: &[String]) -> Result<(String, String, String), VerifyError>
     parse_verify_args(args, PAYLOAD_FLAGS)
 }
 
-fn parse_voucher(env: &Env, root: &Json) -> Result<UsageVoucher, VerifyError> {
+fn parse_voucher(env: &Env, root: &Json) -> Result<UsageVoucher, CliError> {
     let object = unwrap_payload(root, "UsageVoucher")?;
     let pact_id = required_hex32(object, "pact_id")?;
     let units_text = required_text(object, "units")?;
     if units_text.starts_with('-') {
-        return Err(VerifyError::malformed(
+        return Err(CliError::usage(
             "units: negative values are rejected before verification",
         ));
     }
     let units: u32 = units_text
         .parse()
-        .map_err(|_| VerifyError::malformed(format!("units: not a u32: {units_text}")))?;
+        .map_err(|_| CliError::usage(format!("units: not a u32: {units_text}")))?;
     Ok(UsageVoucher {
         pact_id: BytesN::from_array(env, &pact_id),
         units,
