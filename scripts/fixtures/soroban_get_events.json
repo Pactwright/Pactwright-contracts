@@ -1,0 +1,85 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "events": [
+      {
+        "type": "contract",
+        "ledger": 5451317,
+        "ledgerClosedAt": "2026-12-16T09:12:44Z",
+        "contractId": "CDUXJJUNYFILEYHE3LITANJEKCDFERNAABOSG75OWATFVM776BCMFEV6",
+        "id": "0000000000532f350000000000000001",
+        "pagingToken": "0000000000532f35",
+        "inSuccessfulContractCall": true,
+        "topic": [
+          "AAAADwAAAARwYWN0",
+          "AAAADwAAAAdzZXR0bGVkAA=="
+        ],
+        "value": "AAAAEQAAAAEAAAADAAAADwAAAAdwYWN0X2lkAAAAAA0AAAAg+zGCZ2WX4Qp6kMe800YyIEPD5I0ErcCv7YdR0rdVsNUAAAAPAAAACHRvX2J1eWVyAAAACgAAAAAAAAAAAAAAAAAmJaAAAAAPAAAACXRvX3NlbGxlcgAAAAAAAAoAAAAAAAAAAAAAAAAAcnDg",
+        "txHash": "18ea30d9838dbbaa774aeffc44c55abc91e79fc69659fcc81b73fda4f2b05496"
+      },
+      {
+        "type": "contract",
+        "ledger": 5451317,
+        "ledgerClosedAt": "2026-12-16T09:12:44Z",
+        "contractId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        "id": "0000000000532f350000000000000002",
+        "pagingToken": "0000000000532f36",
+        "inSuccessfulContractCall": true,
+        "topic": [
+          "AAAADwAAAAh0cmFuc2Zlcg==",
+          "AAAAEgAAAAHpdKaNwVCyYOTa0TA1JFCGUkWgAF0jf66wJlqz//BEwg==",
+          "AAAAEgAAAAAAAAAAKgXncBoZh4RGfh9lV9qKgcZT5oLgOO/nrxdnBCsFWPU="
+        ],
+        "value": "AAAAEQAAAAEAAAADAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAAAJiWgAAAADwAAAARmcm9tAAAAEgAAAAHpdKaNwVCyYOTa0TA1JFCGUkWgAF0jf66wJlqz//BEwgAAAA8AAAACdG8AAAAAABIAAAAAAAAAACoF53AaGYeERn4fZVfaioHGU+aC4Djv568XZwQrBVj1",
+        "txHash": "18ea30d9838dbbaa774aeffc44c55abc91e79fc69659fcc81b73fda4f2b05496"
+      },
+      {
+        "type": "contract",
+        "ledger": 5451319,
+        "ledgerClosedAt": "2026-12-16T09:12:54Z",
+        "contractId": "CDUXJJUNYFILEYHE3LITANJEKCDFERNAABOSG75OWATFVM776BCMFEV6",
+        "id": "0000000000532f370000000000000001",
+        "pagingToken": "0000000000532f37",
+        "inSuccessfulContractCall": true,
+        "topic": [
+          "AAAADwAAAARwYWN0",
+          "AAAADwAAAAZvcGVuZWQAAA=="
+        ],
+        "value": "AAAAEQAAAAEAAAAJAAAADwAAAAVidXllcgAAAAAAABIAAAAAAAAAACoF53AaGYeERn4fZVfaioHGU+aC4Djv568XZwQrBVj1AAAADwAAAANjYXAAAAAACgAAAAAAAAAAAAAAAACYloAAAAAPAAAADmNvbmRpdGlvbl9oYXNoAAAAAAANAAAAIMfVcVm3nDCliG+NeI6x5Sva1N0xa9VpTDVA21P8XBgGAAAADwAAAAdtZXRlcmVkAAAAAAAAAAAAAAAADwAAAAdwYWN0X2lkAAAAAA0AAAAg4qElS0DnaWtwQ6V2pmGHBose1dzD/4iO4CExWHAwIvgAAAAPAAAABnNlbGxlcgAAAAAAEgAAAAAAAAAAYlNX/Mm6ytOWy/+7rAJozE6Hm3gkKh0uGP/OMF4zMKAAAAAPAAAAD3NldHRsZV9kZWFkbGluZQAAAAADAFMxBQAAAA8AAAAHc2lsZW5jZQAAAAADAAAAAQAAAA8AAAAQdmVyZGljdF9kZWFkbGluZQAAAAMAUy6t",
+        "txHash": "9a49c8fa14469a8ce788133d42b6d01d1b8091598ff8b13a9d45fe55a43768ce"
+      },
+      {
+        "type": "contract",
+        "ledger": 5451320,
+        "ledgerClosedAt": "2026-12-16T09:12:59Z",
+        "contractId": "CDUXJJUNYFILEYHE3LITANJEKCDFERNAABOSG75OWATFVM776BCMFEV6",
+        "id": "0000000000532f380000000000000001",
+        "pagingToken": "0000000000532f38",
+        "inSuccessfulContractCall": true,
+        "topic": [
+          "AAAADwAAAARwYWN0",
+          "AAAADwAAAAd2ZXJkaWN0AA=="
+        ],
+        "value": "AAAAEQAAAAEAAAAEAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAADwAAAA1lbnZlbG9wZV9oYXNoAAAAAAAADQAAACBpTId+GdvR0MfWDf+CJFcdOF5P9DBlz/JaByaWlelBywAAAA8AAAAHcGFjdF9pZAAAAAANAAAAIOKhJUtA52lrcEOldqZhhwaLHtXcw/+IjuAhMVhwMCL4AAAADwAAAAd2ZXJkaWN0AAAAAAMAAAAC",
+        "txHash": "d53cc6336940ff01b7af6caab8f39dc8bd12ab43fda8eee76d52e355809e096a"
+      },
+      {
+        "type": "contract",
+        "ledger": 5451321,
+        "ledgerClosedAt": "2026-12-16T09:13:04Z",
+        "contractId": "CDUXJJUNYFILEYHE3LITANJEKCDFERNAABOSG75OWATFVM776BCMFEV6",
+        "id": "0000000000532f390000000000000001",
+        "pagingToken": "0000000000532f39",
+        "inSuccessfulContractCall": true,
+        "topic": [
+          "AAAADwAAAARwYWN0",
+          "AAAADwAAAAhyZWxlYXNlZA=="
+        ],
+        "value": "AAAAEQAAAAEAAAADAAAADwAAAAdwYWN0X2lkAAAAAA0AAAAg4qElS0DnaWtwQ6V2pmGHBose1dzD/4iO4CExWHAwIvgAAAAPAAAABnJlYXNvbgAAAAAAAwAAAAEAAAAPAAAACHRvX2J1eWVyAAAACgAAAAAAAAAAAAAAAACYloA=",
+        "txHash": "eae7c7118268818c9ff700a724647c0713295bd74e945f89f9c1aece572c7bcc"
+      }
+    ],
+    "latestLedger": 5523057
+  }
+}
