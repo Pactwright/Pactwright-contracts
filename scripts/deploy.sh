@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# STATE-MUTATING: without --dry-run this script submits deployment transactions and
+# writes deployment IDs/hashes to deployments/<network>.env. Pubnet requires
+# PACTWRIGHT_CONFIRM_PUBNET=yes. Use --dry-run for validation only.
 # Deploy Pactwright contracts. ROADMAP C-17 (pact), C-20 (receipt-anchor), C-48 (--dry-run).
 #
 #   scripts/deploy.sh [--dry-run] <testnet|pubnet> [pact|receipt-anchor|all]
