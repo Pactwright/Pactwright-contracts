@@ -12,6 +12,7 @@
 //! input, 2 a cryptographic check failed, 3 a named input could not be read. The global `--json`
 //! flag turns a failure into one `{"ok":false,"code":"...","message":"..."}` line on stderr.
 
+mod condition_hash;
 mod delivery;
 mod error;
 mod inspect_cert;
@@ -37,6 +38,11 @@ use error::CliError;
 /// a new subcommand cannot be reached until it is added, which also puts it in `--help` and
 /// makes `tests/readme_sync.rs` fail until `README.md` documents it.
 pub(crate) const COMMANDS: &[(&str, &str, &str)] = &[
+    (
+        "condition-hash",
+        "pact-sign condition-hash (--file <path> | --stdin)",
+        "Compute the canonical JSON SHA-256 digest of a condition",
+    ),
     (
         "pact-id",
         "pact-sign pact-id (<contract> <buyer> <seller> <nonce> <condition_hash> | --stdin)",
@@ -347,6 +353,7 @@ fn run(args: &[String], json: bool) -> Result<(), CliError> {
         return Ok(());
     }
     match command {
+        "condition-hash" => condition_hash::run(rest),
         "pact-id" => pact_id(args),
         "verdict" => verdict(args),
         "usage" => usage(args),

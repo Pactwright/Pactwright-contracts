@@ -77,6 +77,24 @@ export PACT_SIGN_SECRET_HEX=0707070707070707070707070707070707070707070707070707
 P=0101010101010101010101010101010101010101010101010101010101010101
 ```
 
+### `condition-hash`
+
+```text
+pact-sign condition-hash (--file <path> | --stdin)
+```
+
+Canonicalizes a condition JSON object (lexicographically sorted object keys at every nesting
+level, preserved array order, compact formatting without insignificant whitespace) and prints its
+lowercase 64-hex SHA-256 digest, matching Witness `conditionHash()`. Accepts at most 1 MiB from
+`--file <path>` (or `-` for stdin) or `--stdin`.
+
+```console
+$ pact-sign condition-hash --stdin <<'EOF'
+{"sourceLanguage":"es","targetLanguage":"en","kind":"document.translation","criteria":"meaning_preserved"}
+EOF
+200316035f8c3b5aabf99e3c7dc8c19d634fee2c822a1451179e226ed7d178f6
+```
+
 ### `pact-id`
 
 ```text
