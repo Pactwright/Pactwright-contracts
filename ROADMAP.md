@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-19 |
+| Last updated | 2026-12-21 |
 | Progress | **75 / 81 tasks (93%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
@@ -139,6 +139,7 @@ Ongoing work whose issues live in this repo.
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-12-21 | `fuzz corpus seeding and regression tests` (#202) | C-57, C-58, C-59, C-60 (new, `[x]`) | Added scripts/seed_fuzz_corpus.sh for deterministic Bolero fuzz seed corpus, documented layout in fuzz/README.md, and added regression seed tests (fuzz_receipt_leaf, fuzz_event_cardinality, fuzz_storage_bounds). Corpus is 567 bytes with 39 seeds, all tests pass (`cargo test fuzz`). Progress 75 / 81 tasks (93%). |
 | 2026-12-19 | `feat/pact-sign-exit-codes-inspect-cert` (#160, #161, #163, #166) | C-53, C-54, C-55, C-56 (new, `[x]`) | `pact-sign` gets one exit-code table (0/1/2/3) and a global `--json` error envelope for every subcommand, `inspect-cert` (offline leaf, amount and Merkle check of a Studio certificate), `stroops` (exact integer decimal ⇄ stroop conversion) and a README covering every subcommand, kept in sync with `--help` by `tests/readme_sync.rs`. Behaviour change: malformed `verify-merkle` input and a short proof entry now exit 1 instead of 2, and an unreadable `--body-file` exits 3 instead of 1. Tool-only; no contract, `hashing.rs`, workflow, vendor or lockfile change. Progress 71/77 (92%) → **75/81 (93%)**. |
 | 2026-12-18 | `wave/vector-integrity` (#181–184) | C-49, C-50, C-51, C-52 (new, `[x]`) | Added chained receipt, OpenParams XDR, byte order and vendored WASM regression tests. |
 | 2026-12-18 | `wave/contracts-issues-91-95-139-150` (#150, #139, #95, #91) | C-46, C-47, C-48, XC-25 (all new, `[x]`) | Four issues in one branch: `pact-sign sign-delivery`/`verify-delivery` with `delivery.rs` and vector/binary/negative tests (#150, C-46); `test/integration_refund_vault.rs` covering M0 full/partial refund, double-refund, one-stroop-short, unauthorized caller and vault/escrow isolation with the vendored `refund_vault.wasm` and M2 `pact` on one SAC (#139, C-47); `scripts/deploy.sh --dry-run` validates all inputs and prints redacted `stellar` commands with no network call (#95, C-48); `docs/ERRORS.md` maps all 15 codes to names, meanings and entrypoints, checked with grep, and the README links it (#91, XC-25). No core-team path, vendor WASM, workflow or lockfile changed. |
