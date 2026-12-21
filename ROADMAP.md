@@ -8,8 +8,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-19 |
-| Progress | **75 / 81 tasks (93%)** |
+| Last updated | 2026-12-21 |
+| Progress | **79 / 85 tasks (93%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
 
@@ -20,7 +20,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · 
 | Foundations (this repo) | 9 | 9 | 100% |
 | Phase 1 — Contracts MVP | 56 | 56 | 100% |
 | Phase 7 — v1 | 1 | 1 | 100% |
-| Cross-cutting (this repo) | 9 | 9 | 100% |
+| Cross-cutting (this repo) | 13 | 13 | 100% |
 | Phase 8 — Audit and mainnet | 5 | 0 | 0% |
 | Phase 9 — v2 | 1 | 0 | 0% |
 
@@ -134,11 +134,16 @@ Ongoing work whose issues live in this repo.
 - [x] **XC-23** `docs/RUNBOOK-local-network.md`: an empty machine to an opened and settled pact on a local network, on a test token the guide deploys itself, with every command and its real output recorded and the teardown at the end — wave · M · C-21 · #99 · `docs/local-runbook-glossary-96-98-99-100` (2026-12-17)
 - [x] **XC-24** `pactwright-testutils` crate docs: the module-level page a newcomer reads before `builder.rs`, and the crate's first doc examples, compiled by `cargo test --doc` (0 → 2) — wave · S · XC-20 · #100 · `docs/local-runbook-glossary-96-98-99-100` (2026-12-17)
 - [x] **XC-25** `docs/ERRORS.md`: every contract error code (1–15) mapped to its name, meaning and the entrypoints that return it, checked against the source with `grep`, and linked from the README — wave · T · C-02 · #91 · `wave/contracts-issues-91-95-139-150` (2026-12-18)
+- [x] **XC-26** `scripts/check-budget-toml-schema.py` + `scripts/test_check_budget_toml_schema.py`: validate every budgeted public entrypoint in `contracts/pact/src/lib.rs` has a `budget.toml` `[tier_b]` entry with positive integer limits, and reject unknown keys — wave · T · C-12 · #223 · `feat-scripts` (2026-12-21)
+- [x] **XC-27** `scripts/README.md` + `scripts/check_scripts_readme.sh` (+ `scripts/test-check-scripts-readme.sh`): index every script with purpose, env vars and network side effects; the check fails when a `.sh`/`.py` script is missing — wave · T · — · #224 · `feat-scripts` (2026-12-21)
+- [x] **XC-28** `scripts/verify-network-upgrade-runbook.sh` (+ `scripts/test-verify-network-upgrade-runbook.sh`): offline pre-upgrade checks for the Rust toolchain, `wasm32v1-none` target, frozen `Cargo.lock` build and vendor WASM hashes, with an automated/manual checklist — wave · M · XC-04 · #225 · `feat-scripts` (2026-12-21)
+- [x] **XC-29** `scripts/parse-soroban-events.py` + `scripts/test_parse_soroban_events.py`: decode local RPC `getEvents` JSON into a chronological ledger/contract/event/tx table with recorded fixtures — wave · M · C-19 · #226 · `feat-scripts` (2026-12-21)
 
 ## Update log
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-12-21 | `feat-scripts` (#223, #224, #225, #226) | XC-26, XC-27, XC-28, XC-29 (new, `[x]`) | Four script contributions in one PR. #223 adds `scripts/check-budget-toml-schema.py` and 20 tests validating every budgeted public entrypoint in `contracts/pact/src/lib.rs` against `budget.toml` `[tier_b]` (positive integer limits, unknown-key detection, exempt read-only/admin/constructor entrypoints reported); `budget.toml` `record_verdict.disk_read_bytes` became `1` (was the only non-positive limit). #224 adds `scripts/README.md` indexing all 20 scripts with purpose, env vars and network side effects, `scripts/check_scripts_readme.sh` and 5 failure-mode tests. #225 adds `scripts/verify-network-upgrade-runbook.sh` (toolchain match, `wasm32v1-none` target with exact install command, `cargo check --locked --workspace`, vendor hashes, automated/manual checklist; offline and read-only) with 6 stubbed offline tests. #226 adds `scripts/parse-soroban-events.py` (stdlib base64 XDR ScVal symbol decoding, chronological table, stdin/file input, clean empty summary, malformed JSON exit 1) with 17 tests and recorded fixture JSON. Verification: `python3 -m unittest scripts/test_check_budget_toml_schema.py` 20 OK; `python3 scripts/check-budget-toml-schema.py` exit 0; `bash scripts/check_scripts_readme.sh` all 20 listed; `bash scripts/test-check-scripts-readme.sh` 5 passed; `python3 -m unittest scripts/test_parse_soroban_events.py` 17 OK; `bash scripts/test-verify-network-upgrade-runbook.sh` 6 passed; `bash scripts/test-verify-deployment.sh` 7 passed; `bash scripts/check_vendor_hashes.sh` all hashes match. No contract source, core-team path, workflow, vendor WASM or `Cargo.lock` changed. Progress 75/81 (93%) → **79/85 (93%)**. |
 | 2026-12-19 | `feat/pact-sign-exit-codes-inspect-cert` (#160, #161, #163, #166) | C-53, C-54, C-55, C-56 (new, `[x]`) | `pact-sign` gets one exit-code table (0/1/2/3) and a global `--json` error envelope for every subcommand, `inspect-cert` (offline leaf, amount and Merkle check of a Studio certificate), `stroops` (exact integer decimal ⇄ stroop conversion) and a README covering every subcommand, kept in sync with `--help` by `tests/readme_sync.rs`. Behaviour change: malformed `verify-merkle` input and a short proof entry now exit 1 instead of 2, and an unreadable `--body-file` exits 3 instead of 1. Tool-only; no contract, `hashing.rs`, workflow, vendor or lockfile change. Progress 71/77 (92%) → **75/81 (93%)**. |
 | 2026-12-18 | `wave/vector-integrity` (#181–184) | C-49, C-50, C-51, C-52 (new, `[x]`) | Added chained receipt, OpenParams XDR, byte order and vendored WASM regression tests. |
 | 2026-12-18 | `wave/contracts-issues-91-95-139-150` (#150, #139, #95, #91) | C-46, C-47, C-48, XC-25 (all new, `[x]`) | Four issues in one branch: `pact-sign sign-delivery`/`verify-delivery` with `delivery.rs` and vector/binary/negative tests (#150, C-46); `test/integration_refund_vault.rs` covering M0 full/partial refund, double-refund, one-stroop-short, unauthorized caller and vault/escrow isolation with the vendored `refund_vault.wasm` and M2 `pact` on one SAC (#139, C-47); `scripts/deploy.sh --dry-run` validates all inputs and prints redacted `stellar` commands with no network call (#95, C-48); `docs/ERRORS.md` maps all 15 codes to names, meanings and entrypoints, checked with grep, and the README links it (#91, XC-25). No core-team path, vendor WASM, workflow or lockfile changed. |
