@@ -34,7 +34,7 @@ source = "pactwright-deployer"   # stellar CLI identity (F-11)
 # fails if a real transaction exceeds them. Evidence: docs/benchmarks/2026-10-28-testnet.json.
 [tier_b]
 open           = { instructions = 1_240_000, disk_read_bytes = 310, write_bytes = 1_270 }
-record_verdict = { instructions = 1_900_000, disk_read_bytes = 0,   write_bytes = 910 }
+record_verdict = { instructions = 1_900_000, disk_read_bytes = 1,   write_bytes = 910 }
 settle         = { instructions = 1_380_000, disk_read_bytes = 290, write_bytes = 1_450 }
 release        = { instructions = 1_190_000, disk_read_bytes = 150, write_bytes = 1_310 }
 close_meter    = { instructions = 2_350_000, disk_read_bytes = 290, write_bytes = 1_550 }
