@@ -22,6 +22,9 @@ mod edge_verdict_binding;
 mod edge_verifier_rotation;
 mod events;
 mod fuzz;
+mod fuzz_conservation;
+mod fuzz_deadlines;
+mod fuzz_state_machine;
 mod integration;
 mod integration_receipt_anchor;
 mod integration_refund_vault;
@@ -31,6 +34,7 @@ mod vectors;
 mod vectors_chained_e2e;
 mod vectors_endianness;
 mod vectors_open_params_xdr;
+mod vectors_spec_sync;
 mod vectors_vendor_hashes;
 
 use ed25519_dalek::{Signer, SigningKey};
