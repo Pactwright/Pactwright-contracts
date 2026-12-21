@@ -8,8 +8,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-19 |
-| Progress | **75 / 81 tasks (93%)** |
+| Last updated | 2026-12-21 |
+| Progress | **79 / 85 tasks (93%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
 
@@ -18,7 +18,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · 
 | Section | Tasks | Done | % |
 |---|---|---|---|
 | Foundations (this repo) | 9 | 9 | 100% |
-| Phase 1 — Contracts MVP | 56 | 56 | 100% |
+| Phase 1 — Contracts MVP | 60 | 60 | 100% |
 | Phase 7 — v1 | 1 | 1 | 100% |
 | Cross-cutting (this repo) | 9 | 9 | 100% |
 | Phase 8 — Audit and mainnet | 5 | 0 | 0% |
@@ -98,6 +98,10 @@ The `pact` escrow contract on testnet, tested and cost-bounded.
 - [x] **C-54** `pact-sign inspect-cert <file|->`: offline certificate summary that recomputes the receipt leaf with `hashing::receipt_leaf`, checks display amounts against the committed stroops and folds the Merkle proof for anchored certificates; tampered certificates exit 2 — wave · M · C-21 · #161 (2026-12-19)
 - [x] **C-55** `pact-sign stroops --to-stroops/--from-stroops`: exact decimal ⇄ `i128` stroop conversion with integer math only; rejects more than 7 decimals, scientific notation, signs, negatives and `i128` overflow — wave · T · C-21 · #163 (2026-12-19)
 - [x] **C-56** `tools/pact-sign/README.md`: every subcommand, stdin/env conventions, exit codes and examples run against the binary; `tests/readme_sync.rs` fails when `--help` and the README drift — wave · M · C-21 · #166 (2026-12-19)
+- [x] **C-57** `test/vectors_merkle_max_batch.rs`: a deterministic 1,000-leaf sorted-pair Merkle tree with depth-10 proofs for leaves 0, 499 and 999 verified against the vendored `receipt_anchor.wasm`, plus tamper, proof-swap, truncation and foreign-root negatives — wave · M · C-11, C-14 · #179 (2026-12-21)
+- [x] **C-58** `test/vectors_ed25519_edge.rs`: `record_verdict` and `close_meter` reject all-zero, all-`0xff`, non-canonical `S + L` signatures and all-zero/identity public keys, leave state and funds unchanged, and emit no events — wave · H · C-05, P7-01, C-11 · #180 (2026-12-21)
+- [x] **C-59** `scripts/test_release_assets.sh`: runs `release-assets.sh` in a stubbed sandbox and checks the WASM magic and size, checksum file, `NOTES.md` manifest hashes, bindings archive and every `test-vectors/*.json` in `test-vectors.tgz`, with negative cases — wave · M · C-18 · #185 (2026-12-21)
+- [x] **C-60** `test/vectors_payload_limits.rs`: hashes 1 B, 1 KiB, 16 KiB and 64 KiB delivery bodies, pins SHA-256 block boundaries (55, 56, 64 bytes), verifies delivery signatures and records CPU/memory budget ceilings — wave · M · C-03, C-12 · #186 (2026-12-21)
 
 ## Phase 7 — v1
 
@@ -139,6 +143,7 @@ Ongoing work whose issues live in this repo.
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-12-21 | `wave/vector-edge-payload-release-179-180-185-186` (#179, #180, #185, #186) | C-57, C-58, C-59, C-60 (new, `[x]`) | Four vector and release-asset test suites: `vectors_merkle_max_batch.rs` builds a deterministic 1,000-leaf sorted-pair tree with depth-10 proofs for leaves 0/499/999 and verifies them against the vendored `receipt_anchor.wasm` with tamper, swap, truncation and foreign-root negatives; `vectors_ed25519_edge.rs` covers all-zero, all-`0xff`, non-canonical `S + L` signatures and all-zero/identity verifier and meter keys on `record_verdict` and `close_meter`, asserting no state, balance or event change; `scripts/test_release_assets.sh` validates `release-assets.sh` output in a stubbed sandbox (WASM magic/size, checksum, `NOTES.md` manifest, bindings tarball, every `test-vectors/*.json`) with seven negative cases; `vectors_payload_limits.rs` hashes 1 B/1 KiB/16 KiB/64 KiB bodies and SHA-256 block boundaries with delivery signature verification and CPU/memory budget ceilings. No contract, workflow, vendor or lockfile change. Progress 75/81 (93%) → **79/85 (93%)**. |
 | 2026-12-19 | `feat/pact-sign-exit-codes-inspect-cert` (#160, #161, #163, #166) | C-53, C-54, C-55, C-56 (new, `[x]`) | `pact-sign` gets one exit-code table (0/1/2/3) and a global `--json` error envelope for every subcommand, `inspect-cert` (offline leaf, amount and Merkle check of a Studio certificate), `stroops` (exact integer decimal ⇄ stroop conversion) and a README covering every subcommand, kept in sync with `--help` by `tests/readme_sync.rs`. Behaviour change: malformed `verify-merkle` input and a short proof entry now exit 1 instead of 2, and an unreadable `--body-file` exits 3 instead of 1. Tool-only; no contract, `hashing.rs`, workflow, vendor or lockfile change. Progress 71/77 (92%) → **75/81 (93%)**. |
 | 2026-12-18 | `wave/vector-integrity` (#181–184) | C-49, C-50, C-51, C-52 (new, `[x]`) | Added chained receipt, OpenParams XDR, byte order and vendored WASM regression tests. |
 | 2026-12-18 | `wave/contracts-issues-91-95-139-150` (#150, #139, #95, #91) | C-46, C-47, C-48, XC-25 (all new, `[x]`) | Four issues in one branch: `pact-sign sign-delivery`/`verify-delivery` with `delivery.rs` and vector/binary/negative tests (#150, C-46); `test/integration_refund_vault.rs` covering M0 full/partial refund, double-refund, one-stroop-short, unauthorized caller and vault/escrow isolation with the vendored `refund_vault.wasm` and M2 `pact` on one SAC (#139, C-47); `scripts/deploy.sh --dry-run` validates all inputs and prints redacted `stellar` commands with no network call (#95, C-48); `docs/ERRORS.md` maps all 15 codes to names, meanings and entrypoints, checked with grep, and the README links it (#91, XC-25). No core-team path, vendor WASM, workflow or lockfile changed. |
