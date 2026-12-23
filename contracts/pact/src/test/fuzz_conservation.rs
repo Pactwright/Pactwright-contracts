@@ -1,4 +1,4 @@
-//! Bolero property tests for M2 escrow fund conservation (ROADMAP C-54, #189).
+//! Bolero property tests for M2 escrow fund conservation (ROADMAP C-94, #189).
 //!
 //! Fuzzes `(cap, verdict_amount, is_allow, silence_policy)` across valid and invalid inputs and
 //! asserts `buyer_delta + seller_delta + contract_delta == 0` after every terminal transition,

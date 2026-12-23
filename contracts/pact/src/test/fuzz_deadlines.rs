@@ -1,4 +1,4 @@
-//! Two-deadline property tests against an independent specification oracle (ROADMAP C-55,
+//! Two-deadline property tests against an independent specification oracle (ROADMAP C-95,
 //! #190).
 //!
 //! The oracle functions below are written only from `docs/ARCHITECTURE_ESSENTIALS.md` §4 and

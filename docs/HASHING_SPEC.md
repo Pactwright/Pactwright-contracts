@@ -1,288 +1,441 @@
-# Pactwright — Hashing Specification
+# Hashing specification
 
-Reference for integrators implementing Pactwright hashes in Rust, TypeScript, Python, Go or any
-other language. It describes the exact bytes for every file in [`test-vectors/`](../test-vectors/).
-The Rust source of truth is [`contracts/pact/src/hashing.rs`](../contracts/pact/src/hashing.rs);
-the vector files are generated from it (ADR-015) and drift fails `cargo test`.
+Byte-level recipes for every hash Pactwright produces, written so a Rust, TypeScript, Python
+or Go implementation can reproduce `test-vectors/*.json` without reading the Soroban contract
+source. The sources of truth are [`contracts/pact/src/hashing.rs`](../contracts/pact/src/hashing.rs)
+and the vector files themselves; `cargo test` fails when the two disagree (ADR-015). The Kit's
+`@pactwright/core` `hashing.ts` must produce the same bytes and runs the same vectors.
 
-## 1. Conventions
+Each recipe below was checked against every case in its vector file, byte for byte, including
+the `preimage` and `xdr` fields the vectors carry so a mismatch can be located without guessing.
 
-- Hash function: **SHA-256**, raw 32 bytes, output as lowercase hex in every vector.
-- Byte order: **big-endian** for every integer in every preimage, raw or XDR-encoded.
-- Concatenation is written `‖` and means raw byte concatenation with no separators.
-- `xdr(x)` means the Soroban `ScVal` XDR encoding of `x`, not the Rust struct's own binary layout.
-  The `xdr` field in a vector is exactly the bytes that enter the hash.
-- Ed25519 signatures (when present) sign the **32-byte digest**, not the preimage and not the hex
-  string. Signatures are 64 bytes. `signer_seed` is the 32-byte private seed; `public_key` and
-  `signature` are raw hex.
-- `condition_hash` is opaque 32 bytes to the contract. In `condition_hash.json` it is produced by
-  canonical JSON (section 10).
+## 1. Vector files
 
-### Domain prefixes
+The contract owns seven hash vector files:
 
-Four domain constants are defined in `hashing.rs`. The trailing colon is part of the bytes where
-shown.
+| Vector file | Digest it pins | Bytes hashed | Rust test that generates it |
+|---|---|---|---|
+| `nonce.json` | idempotency-key nonce | `u64` (8 bytes, not a hash output) | `vectors::nonce_vectors` |
+| `pact_id.json` | `pact_id` | 40 + 40 + 40 + 8 + 32 = 160 bytes | `vectors::pact_id_vectors` |
+| `verdict_attestation.json` | verifier-signed verdict message | 22 + XDR (`ScVal`) | `vectors::verdict_attestation_vectors` |
+| `usage_voucher.json` | buyer meter-key usage message | 20 + XDR (`ScVal`) | `vectors::usage_voucher_vectors` |
+| `delivery_receipt.json` | seller-signed delivery message | 23 + 32 + 32 = 87 bytes | `vectors::delivery_receipt_vectors` |
+| `receipt_leaf.json` | Merkle leaf per terminal transition | 21 + 32 + 4 + 16 + 16 + 32 + 4 = 125 bytes | `vectors::receipt_leaf_vectors` |
+| `merkle.json` | Merkle node / root / proof | 32 + 32 = 64 bytes per node | `vectors::merkle_vectors` |
 
-| Constant | Bytes | Length |
+Two more files live in `test-vectors/` but are not contract-computed hashes:
+`condition_hash.json` (canonical-JSON hash defined by Pactwright-Kit, §10) and
+`release_rule.json` (a behaviour table produced by calling `release`, §11). Both are described
+here so every file in the directory has a documented layout.
+
+## 2. Conventions
+
+- **Hash:** SHA-256, 32-byte digest. Hex in every vector and in this document is lowercase.
+- **Concatenation:** written `‖`; the bytes are joined with no separator and no length prefix
+  unless a rule below says otherwise.
+- **Endianness:** every integer is big-endian (most significant byte first), in both the raw
+  fixed-width form and the XDR form. There are no little-endian fields anywhere.
+- **Two integer encodings:** `nonce`, `pact_id` and `receipt_leaf` use raw big-endian bytes
+  (`u32` = 4 bytes, `u64` = 8 bytes, `i128` = 16 bytes two's complement). The signed XDR
+  messages (`verdict_attestation`, `usage_voucher`) encode integers as the Soroban XDR `ScVal`
+  type instead — see §3.4. Do not mix them up: an `i128` of 7,500,000 is
+  `000000000000000000000000007270e0` raw, but `0000000a000000000000000000000000007270e0` as
+  a `ScVal` (the 4-byte type tag is added).
+- **Domain separation:** four ASCII prefixes, no NUL terminator:
+
+  | Prefix | Bytes | Used by |
+  |---|---|---|
+  | `pactwright-verdict-v1:` | 22 | `verdict_attestation.json` |
+  | `pactwright-usage-v1:` | 20 | `usage_voucher.json` |
+  | `pactwright-delivery-v1:` | 23 | `delivery_receipt.json` |
+  | `pactwright-receipt-v1` | 21 | `receipt_leaf.json` — **no trailing colon**, see §8 |
+
+  The three prefixes that end in `:` have it as part of the domain string; `receipt_leaf` does
+  not (§8.3). `pact_id` and `merkle` have no domain prefix.
+
+## 3. XDR and `ScVal` encoding
+
+Soroban values travel as XDR `ScVal` (RFC 4506: every value is 4-byte aligned). Only the
+following `ScVal` type tags appear in the vectors; the tag is a 4-byte big-endian `u32` at the
+start of the value.
+
+| Type | Tag (hex) | Layout after the tag | Used for |
+|---|---|---|---|
+| `SCV_BOOL` | `00000000` | `u32` 0 or 1 | booleans in `opened` payloads (not in a signed digest) |
+| `SCV_U32` | `00000003` | 4-byte BE value | `units`, `issued_ledger`, enum discriminants |
+| `SCV_I128` | `0000000a` | 8-byte `hi` + 8-byte `lo` (§3.4) | `amount` |
+| `SCV_BYTES` | `0000000d` | `u32` length + bytes + zero pad to a 4-byte boundary | `pact_id`, `condition_hash`, `envelope_hash` |
+| `SCV_STRING` | `0000000e` | `u32` length + UTF-8 + zero pad | strings (not in a signed digest) |
+| `SCV_SYMBOL` | `0000000f` | `u32` length + ASCII + zero pad | map keys |
+| `SCV_VEC` | `00000010` | `u32` present flag, `u32` count, count values | not used by the signed structs |
+| `SCV_MAP` | `00000011` | `u32` present flag, `u32` count, count (key, value) pairs | every `#[contracttype]` struct |
+| `SCV_ADDRESS` | `00000012` | `u32` address type + payload (§3.5) | addresses in `pact_id`'s preimage |
+
+### 3.1 Bytes (`SCV_BYTES`)
+
+`0000000d` + `u32` length (32 → `00000020`) + the 32 bytes. A 32-byte value needs no padding.
+Example, `pact_id` of `01` × 32:
+`0000000d00000020` + `0101010101010101010101010101010101010101010101010101010101010101`.
+
+### 3.2 Symbols (`SCV_SYMBOL`)
+
+`0000000f` + `u32` byte length + ASCII bytes + zero bytes until the total is a multiple of 4.
+`amount` (6 bytes) is `0000000f` `00000006` `616d6f756e74` `0000`; `verdict` (7 bytes) is
+`0000000f` `00000007` `76657264696374` `00`.
+
+### 3.3 `u32` (`SCV_U32`)
+
+`00000003` + 4-byte big-endian value. `issued_ledger = 123456` is `00000003` `0001e240`;
+`Verdict::Allow` is `00000003` `00000001`.
+
+### 3.4 `i128` (`SCV_I128`) — `{ hi: i64, lo: u64 }`
+
+This is the layout integrators get wrong most often. Soroban does **not** encode an `i128` as
+one 16-byte two's-complement word. The `SCV_I128` arm is an XDR `Int128Parts`:
+
+```
+0000000a            type tag SCV_I128 (10)
+<hi: i64, 8 bytes>  signed, big-endian, two's complement
+<lo: u64, 8 bytes>  unsigned, big-endian
+```
+
+and the value is `hi * 2^64 + lo`. Read it as:
+
+- take the 16 bytes after the tag as an unsigned 128-bit big-endian integer `u`;
+- if `hi` (the first 8 bytes) has its top bit set, the value is `u - 2^128`; otherwise it is `u`.
+
+Examples from the vectors and the contract:
+
+| Value | `hi` | `lo` | Bytes after `0000000a` |
+|---|---|---|---|
+| `0` | `0` | `0` | `0000000000000000 0000000000000000` |
+| `7500000` | `0` | `7500000` | `0000000000000000 00000000007270e0` |
+| `-1` | `-1` | `2^64 - 1` | `ffffffffffffffff ffffffffffffffff` |
+| `i128::MIN` | `-2^63` | `0` | `8000000000000000 0000000000000000` |
+
+To encode: `hi = (value >> 64)` as a signed `i64` (arithmetic shift), `lo = value as u64`
+(the low 64 bits). In Python: `hi = value >> 64; lo = value & (2**64 - 1)`, then
+`hi.to_bytes(8, "big", signed=True) + lo.to_bytes(8, "big")`. In TypeScript with `BigInt`:
+`BigInt.asIntN(64, value >> 64n)` and `BigInt.asUintN(64, value)`.
+
+This applies to the `ScVal` messages only. `receipt_leaf` (§8) writes `i128` as a single
+16-byte two's-complement big-endian word with no type tag (`i128::to_be_bytes()`).
+
+### 3.5 Addresses (`SCV_ADDRESS`)
+
+`00000012` + the address as an XDR `ScAddress` union, discriminated by a 4-byte `u32`:
+
+- `SC_ADDRESS_TYPE_ACCOUNT` = `00000000`: an `AccountId`, which is itself a union — the
+  `PublicKeyType` word `00000000` (`PUBLIC_KEY_TYPE_ED25519`) followed by the 32-byte ed25519
+  public key. Total 4 + 4 + 4 + 32 = 44 bytes:
+
+  ```
+  00000012 00000000 00000000 8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
+  ```
+
+  That is the buyer `GCFIRY65OQE7DFP5KLNS2PF2LVZMUZYJX4OZIEQ36N2IQANUB5XVYOJR` in
+  `pact_id.json` case 1.
+
+- `SC_ADDRESS_TYPE_CONTRACT` = `00000001`: the 32-byte contract id hash directly, with no key
+  type word. Total 4 + 4 + 32 = 40 bytes:
+
+  ```
+  00000012 00000001 0404040404040404040404040404040404040404040404040404040404040404
+  ```
+
+  That is the contract `CACAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAINCW` in
+  `pact_id.json` case 1.
+
+The two forms differ in length (44 vs 40 bytes). The extra `00000000` for accounts is the
+`AccountId` key type, not padding.
+
+Converting strkey (`G...` / `C...`) to the 32-byte payload: base32-decode with the RFC 4648
+alphabet `ABCDEFGHIJKLMNOPQRSTUVWXYZ234567` (no padding); byte 0 is the version
+(`G` = `0x30` = `6 << 3`, `C` = `0x10` = `2 << 3`), bytes 1..33 are the payload, and bytes
+33..35 are a CRC-16/XMODEM (polynomial `0x1021`, initial value `0`) of bytes 0..33 stored
+little-endian. Encode by reversing that and rendering the checksum back as `G...`/`C...`.
+
+### 3.6 Structs are `SCV_MAP`s sorted by field name
+
+A `#[contracttype]` struct is an `SCVal` map. The layout is:
+
+```
+00000011          SCV_MAP (17)
+00000001          optional-present flag (XDR optional pointer: 1 = the map follows)
+<count: u32>      number of fields
+key, value        repeated `count` times; key is a ScSymbol, value is the field's ScVal
+```
+
+Entries are ordered by **key bytes ascending** (lexicographic by field name), not by the order
+the fields are declared in Rust. `VerdictAttestation` is declared `pact_id, condition_hash,
+envelope_hash, verdict, amount, issued_ledger` but encodes as `amount, condition_hash,
+envelope_hash, issued_ledger, pact_id, verdict`.
+
+The same optional-present word precedes the element count of `SCV_VEC` (`00000010`); none of
+the signed structs contains a vector.
+
+Enums with a numeric representation (`Verdict`, `Silence`, `PactState`, `ReleaseReason`) encode
+as `SCV_U32` of their discriminant: `Verdict::Allow = 1`, `Verdict::Deny = 2`.
+
+## 4. `nonce.json` — idempotency-key nonce
+
+```
+nonce = u64_be(sha256(utf8(idempotency_key))[0..8])
+```
+
+1. UTF-8 encode the idempotency key (may be empty).
+2. SHA-256 it.
+3. Take the first 8 bytes of the digest and read them as a big-endian `u64`.
+
+The output in the vector is that integer as a **decimal string**, not hex. Only the first 8
+bytes are used; the remaining 24 are ignored. This is the `nonce` field of `OpenParams` and
+the value hashed into `pact_id`. It is not a security primitive — its job is to make retries of
+the same logical purchase reuse one `pact_id`.
+
+## 5. `pact_id.json` — pact identifier
+
+```
+pact_id = sha256( xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce_u64_be ‖ condition_hash )
+```
+
+| Field | Encoding | Bytes |
 |---|---|---|
-| `VERDICT_DOMAIN` | `"pactwright-verdict-v1:"` | 22 |
-| `USAGE_DOMAIN` | `"pactwright-usage-v1:"` | 20 |
-| `DELIVERY_DOMAIN` | `"pactwright-delivery-v1:"` | 23 |
-| `RECEIPT_DOMAIN` | `"pactwright-receipt-v1"` | 21 |
+| `contract` | `ScVal` address (§3.5): 44 bytes for `G...`, 40 for `C...` | 40 or 44 |
+| `buyer` | `ScVal` address | 40 or 44 |
+| `seller` | `ScVal` address | 40 or 44 |
+| `nonce` | raw `u64` big-endian — **not** a `ScVal` | 8 |
+| `condition_hash` | raw 32 bytes — **not** a `ScVal` (`BytesN<32>` directly) | 32 |
 
-`RECEIPT_DOMAIN` has **no trailing colon**. The next field after the domain is `pact_id`, which is
-always exactly 32 bytes, so the domain/payload boundary is unambiguous without a separator. The
-constant is kept exactly as it is so every existing receipt leaf and every anchored Merkle root
-stays valid; adding a colon would change the hash of every historical receipt. This is recorded in
-`docs/AUDIT_REPORT_PRE_PUBNET.md` (domain-separation note). Implementations must use the bytes
-above verbatim, colon or no colon.
+Notes:
 
-## 2. ScVal XDR encoding used by the hashes
+- `contract` binds the id to one deployment on one network (ADR-027, audit finding H-02). A
+  Soroban contract address is derived from the network passphrase, so the same terms under
+  another contract or another network give a different `pact_id`. For an M2 escrow pact
+  `contract` is the `pact` contract; for M0 (paid directly through the token) it is the USDC
+  SAC contract address. Case 3 of the vector repeats case 1's buyer, seller, nonce and
+  `condition_hash` under a different contract and pins the different id.
+- `nonce` is the raw 8-byte big-endian integer. Encoding it as a `ScVal` (which would add a
+  `00000005` tag) is the most common mistake; the `preimage` field of the vector lets you
+  diff your bytes.
+- `condition_hash` is 32 raw bytes, already a hash (the contract treats it as opaque; §10).
+- The vector's `preimage` is the 160-byte concatenation before hashing; hash it and compare
+  with `output`.
 
-Only a few `ScVal` variants appear in the vectors. XDR uses 4-byte big-endian tags and lengths.
+## 6. `verdict_attestation.json` — verifier-signed verdict
 
-| Value | Tag (4 bytes) | Payload |
+```
+digest = sha256( "pactwright-verdict-v1:" ‖ xdr(VerdictAttestation) )
+signature = Ed25519(signer_seed, digest)
+```
+
+The 22-byte domain prefix is followed by the `ScVal` map of `VerdictAttestation` (§3.6), six
+entries in key order:
+
+| Key | `ScVal` type | Vector input | Notes |
+|---|---|---|---|
+| `amount` | `SCV_I128` (§3.4) | `"7500000"` (decimal string) | `0` on `Deny` |
+| `condition_hash` | `SCV_BYTES` (32) | 64 hex chars | |
+| `envelope_hash` | `SCV_BYTES` (32) | 64 hex chars | sha256 of the canonical verdict-v1 envelope |
+| `issued_ledger` | `SCV_U32` | `123456` (number) | |
+| `pact_id` | `SCV_BYTES` (32) | 64 hex chars | |
+| `verdict` | `SCV_U32` | `"Allow"` / `"Deny"` | `Allow = 1`, `Deny = 2` |
+
+The 288-byte `xdr` of the `Allow` case, annotated:
+
+```
+000000110000000100000006                                                          SCV_MAP (17), present, 6 entries
+0000000f00000006616d6f756e740000                                                  symbol "amount"
+0000000a000000000000000000000000007270e0                                          SCV_I128 (10), hi=0, lo=7500000
+0000000f0000000e636f6e646974696f6e5f686173680000                                  symbol "condition_hash"
+0000000d000000200202020202020202020202020202020202020202020202020202020202020202  SCV_BYTES (13), len 32, 32 bytes
+0000000f0000000d656e76656c6f70655f68617368000000                                  symbol "envelope_hash"
+0000000d000000200303030303030303030303030303030303030303030303030303030303030303  SCV_BYTES (13), len 32, 32 bytes
+0000000f0000000d6973737565645f6c6564676572000000                                  symbol "issued_ledger"
+000000030001e240                                                                  SCV_U32 (3), 123456
+0000000f00000007706163745f696400                                                  symbol "pact_id"
+0000000d000000200101010101010101010101010101010101010101010101010101010101010101  SCV_BYTES (13), len 32, 32 bytes
+0000000f000000077665726469637400                                                  symbol "verdict"
+0000000300000001                                                                  SCV_U32 (3), 1 = Allow
+```
+
+Signing: the 32-byte digest is the Ed25519 **message** (standard PureEdDSA over 32 bytes; the
+scheme's own SHA-512 hashing happens inside Ed25519 as usual). The vector carries `signer_seed`
+(32 bytes, here `07` × 32), the derived `signer_public_key` and the 64-byte `signature`, so a
+signing and a verification path can both be checked. On-chain the contract verifies with the
+verifier key snapshotted at `open`, not with the seed; the seed is only the vector fixture.
+
+## 7. `usage_voucher.json` — buyer meter-key usage
+
+```
+digest = sha256( "pactwright-usage-v1:" ‖ xdr(UsageVoucher) )
+signature = Ed25519(meter_key seed, digest)
+```
+
+`UsageVoucher` is a two-entry `ScVal` map, keys in order `pact_id`, `units`:
+
+| Key | `ScVal` type | Vector input |
 |---|---|---|
-| `SCV_BOOL` | `00000000` | 4-byte `00000000` / `00000001` |
-| `SCV_U32` | `00000003` | 4-byte unsigned integer |
-| `SCV_I128` | `0000000a` | 8-byte signed `hi` (`i64`) then 8-byte unsigned `lo` (`u64`) |
-| `SCV_BYTES` | `0000000d` | 4-byte length, then that many bytes |
-| `SCV_SYMBOL` | `0000000f` | 4-byte length, then ASCII bytes padded with zero bytes to a multiple of 4 |
-| `SCV_MAP` | `00000011` | 4-byte `1` (present), 4-byte entry count, then entries |
-| `SCV_ADDRESS` | `00000012` | address type word, then address bytes (below) |
+| `pact_id` | `SCV_BYTES` (32) | 64 hex chars |
+| `units` | `SCV_U32` | `0`, `12`, `4294967295` |
 
-`#[contracttype]` enums are encoded as `SCV_U32` (`00000003` + 4-byte variant number).
+`units` is a cumulative `u32`; the three cases pin the zero, small and maximum values. The
+`xdr` field is the encoded map, 92 bytes in every case (12-byte map header, a 16-byte key
+and 40-byte value for `pact_id`, a 16-byte key and 8-byte value for `units`), the signer seed
+is `09` × 32,
+and `signature` is over the digest as in §6. The signer is the buyer's per-pact `meter_key`.
 
-### `i128` layout: `{ hi: i64, lo: u64 }`
-
-`SCV_I128` stores 128-bit integers as a signed high 64-bit half and an unsigned low 64-bit half:
+## 8. `receipt_leaf.json` — Merkle leaf
 
 ```
-0000000a | hi (8 bytes, big-endian i64) | lo (8 bytes, big-endian u64)
-value = hi * 2^64 + lo
+leaf = sha256( "pactwright-receipt-v1" ‖ pact_id ‖ transition_u32 ‖ to_seller_i128
+               ‖ to_buyer_i128 ‖ envelope_hash_or_zero ‖ ledger_u32 )
 ```
 
-| Value | `hi` (hex) | `lo` (hex) |
+All integers are **raw big-endian**, not `ScVal`; the domain has no colon.
+
+| Field | Encoding | Bytes |
 |---|---|---|
-| `0` | `0000000000000000` | `0000000000000000` |
-| `7_500_000` | `0000000000000000` | `00000000007270e0` |
-| `-1` | `ffffffffffffffff` | `ffffffffffffffff` |
-| `i128::MIN` (`-2^127`) | `8000000000000000` | `0000000000000000` |
-| `i128::MAX` (`2^127-1`) | `7fffffffffffffff` | `ffffffffffffffff` |
+| domain | ASCII `pactwright-receipt-v1` (21 bytes, no trailing `:`) | 21 |
+| `pact_id` | raw 32 bytes | 32 |
+| `transition` | `u32` big-endian: `1` paid, `2` settled, `3` released, `4` refunded | 4 |
+| `to_seller` | `i128` big-endian two's complement, 16 bytes (`i128::to_be_bytes()`) | 16 |
+| `to_buyer` | `i128` big-endian two's complement, 16 bytes | 16 |
+| `envelope_hash` | 32 raw bytes, or 32 zero bytes when the vector input is `null` | 32 |
+| `ledger` | `u32` big-endian | 4 |
 
-Do not confuse this with `receipt_leaf` (section 8), which writes `i128` as a **raw 16-byte
-big-endian two's-complement** integer with no ScVal tag. `verdict_attestation.json` and
-`usage_voucher.json` use the `ScVal` form because their structs are XDR-encoded.
+Total preimage: 21 + 32 + 4 + 16 + 16 + 32 + 4 = **125 bytes**. One leaf is anchored per
+terminal transition (ADR-013); a paid M0 pact anchors transition 1, a settled escrow pact
+transition 2, `release` transition 3, a refund transition 4.
 
-### Addresses
+### 8.1 The `i128` here is not the `ScVal` `i128`
 
-`xdr(address)` is `00000012` (SCV_ADDRESS) followed by:
+`to_seller` and `to_buyer` are 16-byte two's-complement big-endian words with no type tag and
+no `{ hi, lo }` split — the same bytes Rust's `i128::to_be_bytes()` produces.
 
-- Contract address (`C...`): type word `00000001`, then 32 raw bytes. Total **40 bytes**.
-- Account address (`G...`): type word `00000000`, then key-type word `00000000` (ed25519), then
-  the 32-byte public key. Total **44 bytes**.
+- `0` → `00000000000000000000000000000000`
+- `7500000` → `000000000000000000000000007270e0`
+- `-1` → `ffffffffffffffffffffffffffffffff`
+- `i128::MIN` → `80000000000000000000000000000000`
 
-From `pact_id.json` case 1:
+In Python: `(value & (2**128 - 1)).to_bytes(16, "big")`. In TypeScript: `BigInt.asUintN(128,
+value)` then 16 big-endian bytes.
 
-```
-contract CACAIBAE... 00000012 00000001 0404040404040404040404040404040404040404040404040404040404040404
-buyer    GCFIRY65... 00000012 00000000 00000000 8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
-seller   GCATS5YO... 00000012 00000000 00000000 8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394
-```
+### 8.2 `null` envelope hash
 
-### Structs and enums (`#[contracttype]`)
+Every case carries `envelope_hash` as 64 hex characters or `null`. `null` means the 32 zero
+bytes are written in that position — the field is always present and always 32 bytes wide
+(the `paid (M0)` and `refunded` cases use the zeros; `settled, partial` and `released` carry a
+hash). It is never omitted, so the preimage length never changes.
 
-A `#[contracttype]` struct is a `ScVal::Map`: tag `00000011`, present word `00000001`, entry count
-(4 bytes), then `count` map entries. Keys are `SCV_SYMBOL` strings and are sorted **lexicographically
-by field name**, not by declaration order. For example `VerdictAttestation` encodes the fields in
-the order `amount`, `condition_hash`, `envelope_hash`, `issued_ledger`, `pact_id`, `verdict`.
+### 8.3 Why `pactwright-receipt-v1` has no trailing colon
 
-A `#[contracttype]` enum (including fieldless enums like `Verdict` and `Silence`) is encoded as
-`SCV_U32`: `00000003` + 4-byte variant number. `Verdict::Allow = 1`, `Verdict::Deny = 2`;
-`Silence::Refund = 1`, `Silence::Pay = 2`.
+The other three domains end with `:` (`pactwright-verdict-v1:`, `pactwright-usage-v1:`,
+`pactwright-delivery-v1:`), and `RECEIPT_DOMAIN` in `hashing.rs` does not. That is deliberate
+to keep, not a typo to fix:
 
-`SCV_SYMBOL` padding example: `amount` (6 bytes) is written `0000000f 00000006 616d6f756e74
-0000`; `condition_hash` (14 bytes) gets 2 pad bytes; `verdict` (7 bytes) gets 1 pad byte.
+- The constant is `b"pactwright-receipt-v1"` and the bytes after it are the fixed-width 32-byte
+  `pact_id`, so the domain boundary is unambiguous without a separator: no second preimage can
+  shift the domain into the pact id. The colon in the other three is part of their constant
+  strings, not a separator the format requires.
+- The pre-audit report (`docs/AUDIT_REPORT_PRE_PUBNET.md`, `RECEIPT_DOMAIN` note) records the
+  inconsistency and that it was kept intact to preserve test-vector compatibility with existing
+  tooling and any leaf already anchored.
+- Adding a colon would change every leaf, break `receipt_leaf.json`, and invalidate any
+  anchored Merkle root. New domains should follow the colon convention; this one is frozen.
 
-## 3. `nonce.json`
-
-Formula: `u64_be(sha256(utf8(idempotency_key))[0..8])`.
-
-1. UTF-8 encode `idempotency_key` (no sign, no canonicalisation).
-2. SHA-256 the bytes.
-3. Take the first 8 bytes of the digest.
-4. Interpret them as an unsigned big-endian 64-bit integer.
-5. Output is a decimal string in JSON (not hex).
-
-Cases: empty key, `order-1`, `req-7f3a9c`.
-
-## 4. `pact_id.json`
-
-Formula:
-
-```
-sha256( xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce_u64_be ‖ condition_hash )
-```
-
-- `contract` is the 40-byte `C...` address of the `pact` contract for M2, or the USDC SAC for M0.
-  It binds the id to one deployment and network (ADR-027).
-- `xdr(contract)`, `xdr(buyer)`, `xdr(seller)` are the `SCV_ADDRESS` encodings above.
-- `nonce` is 8 raw big-endian bytes (not XDR).
-- `condition_hash` is 32 raw bytes (not XDR).
-- Each vector case includes `preimage` (hex) so the concatenation can be checked before hashing.
-
-Case 1 preimage is 40 + 44 + 44 + 8 + 32 = **168 bytes**. Case 2 has a contract seller (40 bytes)
-and is **164 bytes**. Case 3 changes only `contract` and gives a different id.
-
-## 5. `verdict_attestation.json`
-
-Formula:
-
-```
-sha256( "pactwright-verdict-v1:" ‖ xdr(VerdictAttestation) )
-```
-
-`VerdictAttestation` fields, encoded as an `SCV_MAP` in lexicographic key order:
-
-| Field | ScVal type | Notes |
-|---|---|---|
-| `amount` | `SCV_I128` | `{ hi: i64, lo: u64 }`; 0 for `Deny` |
-| `condition_hash` | `SCV_BYTES` | 32 bytes |
-| `envelope_hash` | `SCV_BYTES` | 32 bytes, SHA-256 of the canonical verdict-v1 envelope |
-| `issued_ledger` | `SCV_U32` | 4-byte unsigned |
-| `pact_id` | `SCV_BYTES` | 32 bytes |
-| `verdict` | `SCV_U32` | `Allow = 1`, `Deny = 2` |
-
-The ed25519 signature in the vector signs the 32-byte digest. The `Allow` case's 288-byte `xdr`
-breaks down as:
-
-```
-  0-  4 ( 4B) 00000011                          SCV_MAP tag
-  4- 12 ( 8B) 0000000100000006                  present (1), 6 entries
- 12- 48 (36B) 0000000f 00000006 616d6f756e74 0000
-              0000000a 0000000000000000 00000000007270e0     amount = 7_500_000
- 48-112 (64B) 0000000f 0000000e 636f6e646974696f6e5f68617368 0000
-              0000000d 00000020 0202...02                     condition_hash
-112-176 (64B) 0000000f 0000000d 656e76656c6f70655f68617368 000000
-              0000000d 00000020 0303...03                     envelope_hash
-176-208 (32B) 0000000f 0000000d 6973737565645f6c6564676572 000000
-              00000003 0001e240                               issued_ledger = 123456
-208-264 (56B) 0000000f 00000007 706163745f6964 0000
-              0000000d 00000020 0101...01                     pact_id
-264-288 (24B) 0000000f 00000007 76657264696374 0000
-              00000003 00000001                               verdict = Allow
-```
-
-The `Deny` case has the same structure with `amount = 0` and `verdict = 2`.
-
-## 6. `usage_voucher.json`
-
-Formula:
-
-```
-sha256( "pactwright-usage-v1:" ‖ xdr(UsageVoucher) )
-```
-
-`UsageVoucher` is an `SCV_MAP` with 2 entries in lexicographic order:
-
-- `pact_id`: `SCV_BYTES`, 32 bytes.
-- `units`: `SCV_U32`, 4-byte unsigned.
-
-Cases use units `0`, `12`, and `u32::MAX` (`4294967295`). The `xdr` field is 92 bytes for every case
-(the struct is fixed size). The buyer's `meter_key` signs the 32-byte digest.
-
-## 7. `delivery_receipt.json`
-
-Formula:
-
-```
-sha256( "pactwright-delivery-v1:" ‖ pact_id ‖ sha256(body) )
-```
-
-- `pact_id` is 32 raw bytes.
-- `body` is the exact HTTP response body bytes; `body_sha256` is `sha256(body)` as 32 raw bytes.
-- Preimage length is 23 + 32 + 32 = **87 bytes**.
-- The vector's `body_utf8` is `{"translated":"ola mundo"}` (24 bytes), whose SHA-256 is
-  `cc4fa00fc26978ebd5053f023a926665d39f7482ca72e7ea4f44ec797ad633ca`.
-- HTTP header form: `X-Pactwright-Delivery: sha256=<hex body hash>; sig=<base64 ed25519 signature>`
-  where the signature covers the 32-byte digest. The seller's `deliveryKey` signs it.
-
-## 8. `receipt_leaf.json`
-
-Formula:
-
-```
-sha256( "pactwright-receipt-v1" ‖ pact_id ‖ transition_u32 ‖ to_seller_i128
-        ‖ to_buyer_i128 ‖ (envelope_hash or 32 zero bytes) ‖ ledger_u32 )
-```
-
-- Domain: 21 bytes, **no trailing colon** (section 1).
-- `pact_id`: 32 raw bytes.
-- `transition_u32`: 4-byte unsigned. `1 = Paid` (M0 exact), `2 = Settled`, `3 = Released`,
-  `4 = Refunded`.
-- `to_seller_i128`, `to_buyer_i128`: raw **16-byte big-endian two's complement**, not ScVal.
-  Negative amounts encode as all-ones high bytes (`-1` = 32 `ff` bytes).
-- `envelope_hash`: 32 raw bytes, or 32 zero bytes when the JSON input is `null`. It is never omitted.
-- `ledger_u32`: 4-byte unsigned.
-- Total preimage: 21 + 32 + 4 + 16 + 16 + 32 + 4 = **125 bytes**.
-- One leaf per terminal transition; the Merkle tree is in section 9.
-
-## 9. `merkle.json`
-
-Leaf nodes are the 32-byte `receipt_leaf` digests. Internal node:
+## 9. `merkle.json` — Merkle tree
 
 ```
 node(a, b) = sha256( min(a, b) ‖ max(a, b) )
 ```
 
-`min`/`max` compare the 32-byte digests **bytewise** (unsigned lexicographic). Pairing is
-order-independent: swapping `a` and `b` gives the same node. A proof is the list of sibling hashes
-from the leaf upward; because pairing is sorted, no left/right direction bits are needed.
+- `a` and `b` are 32-byte digests; `min`/`max` compare them **bytewise** (unsigned lexical
+  order of the 32 bytes — identical to comparing lowercase hex strings).
+- The pairing is order-independent: `node(a, b) == node(b, a)`, pinned by the
+  `pair (order-independent)` case (inputs `b`, `a`; output is the same node).
+- `4-leaf tree`: `n12 = node(l0, l1)`, `n34 = node(l2, l3)`, `root = node(n12, n34)`;
+  `proof_for_leaf_0 = [l1, n34]`.
+- Proof verification for leaf `i`: start with `current = leaf`; for each element `p` in the
+  proof: `current = node(current, p)`; the proof is valid when the final `current` equals the
+  root. Because `node` sorts its inputs, the proof does not need left/right direction bits.
+- **Odd-count trees** are not pinned by this file. The `notes` field of `merkle.json` defers the
+  odd-leaf rule to ROADMAP K-04 (Accensa's off-chain SDK); the on-chain ReceiptAnchor WASM is
+  the authority for what a certificate can contain and is exercised by
+  `contracts/pact/src/test/integration_receipt_anchor.rs`. Do not generalise a rule from the
+  even-count cases alone.
 
-- Case 1 (`pair (order-independent)`): a = `02...02`, b = `01...01`; the node is the hash of
-  `01...01 ‖ 02...02`.
-- Case 2 (`4-leaf tree`): leaves `01...01` through `04...04`. Level 1 hashes `leaf0 ‖ leaf1` and
-  `leaf2 ‖ leaf3`; root hashes the sorted pair of those two nodes. `proof_for_leaf_0` is
-  `[leaf1, node34]`.
-- Odd-count trees are **not** generalised here. The rule is deferred to ROADMAP K-04; the vendored
-  `ReceiptAnchor` contract and Accensa's off-chain SDK are the authority for odd trees.
+The leaf that enters the tree is the `receipt_leaf` digest of §8.
 
-## 10. `condition_hash.json`
+## 10. `condition_hash.json` — canonical-JSON condition hash (Kit)
 
-Produced by Pactwright-Kit (Witness `conditionHash()`), not by the contract crate. The contract
-receives the resulting 32 bytes and treats them as opaque.
+`condition_hash` is not computed by the contract; the contract stores the 32 bytes opaquely.
+It comes from Pactwright-Kit (Witness `conditionHash()`), which hashes the **canonical JSON**
+of the `condition` object:
 
-Formula: `sha256( canonical_json(condition) )`, where the canonical string is UTF-8 and:
+```
+condition_hash = sha256( utf8( canonical_json(condition) ) )
+```
 
-- Object keys are sorted lexicographically at every nesting level.
-- No whitespace is added: separators are `,` and `:`.
-- Arrays keep their input order.
-- Strings are emitted as valid UTF-8 without extra escaping (non-ASCII characters stay raw).
-- Amount and numeric values that are strings in the input stay strings (`"maxAmount": "290"`).
-- Each case includes the exact `canonical` string, so it can be hashed directly to verify `output`.
+Canonical JSON, as pinned by the three cases (purchase, task, document translation):
 
-Three cases: a purchase condition, a task condition, and a `document.translation` condition.
+- object keys sorted ascending at every nesting level (the sample reorders `kind`, `payer`,
+  `receiver`, … into `asset`, `category`, `evidence`, `items`, `kind`, `maxAmount`, `payer`, …);
+- no insignificant whitespace: `,` and `:` separators only, no spaces, no trailing newline;
+- arrays keep their input order (order is significant inside an array);
+- strings are UTF-8 as-is: non-ASCII characters stay literal (`electrodomésticos`,
+  `Crédito`), not `\u` escapes;
+- amounts and dates are already strings in the condition (`"maxAmount": "290"`,
+  `"notBefore": "2026-10-25T00:00:00Z"`), so no number-formatting rule is exercised by these
+  cases — a producer must keep them strings rather than introduce JSON numbers;
+- each case carries its `canonical` string next to the object, so an implementation can compare
+  the canonical form before hashing. Check `sha256(canonical)` first when a case fails.
 
-## 11. `release_rule.json`
+## 11. `release_rule.json` — release behaviour table (not a hash)
 
-This file is **not a hash**. It records what the contract's `release` answers for each combination of
-state, metering, silence policy and ledger, produced by calling the contract in a test
-environment. It lets a copy of the rule (for example Studio's `lib/release.ts`) be checked against
-real contract behaviour.
+This file pins what `release(pact_id)` answers, not a digest. It was generated by calling the
+contract in a test environment, so it is what the contract actually does, and a copy of the
+rule elsewhere (Studio's `lib/release.ts`) can be checked against it. Each case gives `state`,
+`metered`, `silence`, `verdict_deadline`, `settle_deadline` and `ledger`; the `output` is one
+of:
 
-Outputs are strings:
+| Output | Meaning |
+|---|---|
+| `released` | `release` succeeded and paid the cap to the buyer |
+| `not_releasable` | refused with `Error::NotReleasable` (`Error(Contract, #10)`) |
+| `invalid_state` | refused with `Error::InvalidState` (`Error(Contract, #4)`) because the pact is terminal |
 
-- `released` — the call succeeded and returned the escrow to the buyer.
-- `not_releasable` — error `10` (`Error::NotReleasable`).
-- `invalid_state` — error `4` (`Error::InvalidState`, a terminal pact).
+The rule the 55 cases cover: `release` succeeds when the state is `Denied`; or the state is
+`Funded`/`Allowed` and `ledger > settle_deadline`; or the state is `Funded`, the pact is not
+metered, `silence = Refund` and `ledger > verdict_deadline`. Every boundary is strict `>`: at
+`ledger == verdict_deadline` and `ledger == settle_deadline` the refusal stands, and one ledger
+later the release succeeds.
 
-The rule (strict `>` on both deadlines):
+## 12. Implementation checklist
 
-1. Terminal state (`Settled` or `Released`) → `invalid_state`.
-2. `Denied` → `released`.
-3. `Funded` or `Allowed`, and `ledger > settle_deadline` → `released`.
-4. `Funded`, not metered, `Silence::Refund`, and `ledger > verdict_deadline` → `released`.
-5. Otherwise → `not_releasable`.
+- [ ] SHA-256 only; hex output lowercase; compare digests as bytes.
+- [ ] Big-endian everywhere; no little-endian fields.
+- [ ] `nonce`: first 8 bytes of the digest, `u64` big-endian, printed in decimal.
+- [ ] `pact_id`: nonce is raw 8 bytes, `condition_hash` is raw 32 bytes; addresses are `ScVal`
+      addresses (44 bytes for `G...`, 40 for `C...`).
+- [ ] `ScVal` `i128` is `0000000a` + `i64 hi` + `u64 lo`; raw `i128` (receipt leaf) is 16-byte
+      two's complement. Do not use one where the other belongs.
+- [ ] `#[contracttype]` structs are `SCV_MAP` with the `00000001` present word and fields in
+      lexicographic key order.
+- [ ] Ed25519 signs the 32-byte digest as the message.
+- [ ] `receipt_leaf`: domain has no trailing colon; `envelope_hash: null` becomes 32 zero bytes.
+- [ ] Merkle nodes sort their two children bytewise and fold proofs without direction bits.
 
-Cases include ledgers `verdict_deadline - 1`, `verdict_deadline`, `verdict_deadline + 1`,
-`settle_deadline`, and `settle_deadline + 1` so the exact boundary is pinned.
+## 13. Running the vectors
+
+Rust (regenerates and compares `test-vectors/*.json` from the contract code; requires the
+workspace toolchain):
+
+```bash
+cargo test --locked -p pactwright-pact vectors
+cargo test --locked -p pactwright-pact vectors_spec_sync
+```
+
+`vectors_spec_sync` fails if a `.json` file exists in `test-vectors/` whose name this document
+does not mention, so a new vector cannot land without a byte layout here.
+`PACTWRIGHT_WRITE_VECTORS=1 cargo test vectors` (or `scripts/gen_vectors.sh`) rewrites the files
+when the contract changes; never edit them by hand.

@@ -1,4 +1,4 @@
-//! Stateful random action-sequence fuzzer (ROADMAP C-53, #188).
+//! Stateful random action-sequence fuzzer (ROADMAP C-93, #188).
 //!
 //! Generates sequences of 1..20 operations (`open`, `record_verdict`, `settle`, `close_meter`,
 //! `release`, `extend_pact_ttl`, `set_verifier`, ledger clock advances) and maintains a shadow

@@ -4,8 +4,8 @@
 |---|---|
 | Status | Draft v0.2 — 2026-10-28 (all §16 review proposals of v0.1 accepted) |
 | Scope | All three repos: `pactwright-contracts`, `pactwright-kit`, `pactwright-studio`, plus a new `pact` scheme in `accensa/x402-facilitator-stellar` |
-| Read first | [`PRD.md`](PRD.md) for what and why · [`ARCHITECTURE_ESSENTIALS.md`](ARCHITECTURE_ESSENTIALS.md) for the short version · [`project_structure.md`](project_structure.md) for files · [`ROADMAP.md`](ROADMAP.md) for remaining work |
-| Process | **Every contribution updates [`ROADMAP.md`](ROADMAP.md).** Design changes need an ADR first and must update this file, the essentials and the roadmap in the same PR ([`AGENTS.md`](AGENTS.md)). |
+| Read first | [`PRD.md`](PRD.md) for what and why · [`ARCHITECTURE_ESSENTIALS.md`](ARCHITECTURE_ESSENTIALS.md) for the short version · [`project_structure.md`](project_structure.md) for files · [`ROADMAP.md`](../ROADMAP.md) for remaining work |
+| Process | **Every contribution updates [`ROADMAP.md`](../ROADMAP.md).** Design changes need an ADR first and must update this file, the essentials and the roadmap in the same PR ([`AGENTS.md`](../AGENTS.md)). |
 
 ---
 
@@ -48,12 +48,12 @@ that needs a new ADR here, not a re-opening of ADR-017.
 flowchart LR
   subgraph Agent side
     A[AI agent]
-    MCP[@pactwright/mcp]
-    AG[@pactwright/agent]
+    MCP[@pactwright-kit/mcp]
+    AG[@pactwright-kit/agent]
   end
   subgraph Seller side
     API[Seller x402 endpoint]
-    MW[@pactwright/seller]
+    MW[@pactwright-kit/seller]
   end
   subgraph Pactwright services
     VER[Verifier<br/>Witness verdict-v1]
@@ -330,7 +330,7 @@ amount, and ignores buyer = seller and accounts funded by the seller.
 
 ## 6. Off-chain components
 
-### 6.1 `@pactwright/agent`
+### 6.1 `@pactwright-kit/agent`
 ```ts
 const pw = createPactwright({ network, wallet, facilitatorUrl, verifierUrl, adapters });
 const sellers = await pw.find({ query, maxPrice });
@@ -345,7 +345,7 @@ Metering runs as a background loop in the SDK, not through MCP tool calls.
 - The principal funds the agent with the approved budget. **Balance = ceiling.** Budgets are topped up in small amounts, so "revoke" is "stop topping up"; true revoke needs smart accounts (P2).
 - Add-ons: `gate-vespi` approves the budget once (no per-pact approvals); `wallet-pollar` funds it from a seedless wallet.
 
-### 6.3 `@pactwright/seller`
+### 6.3 `@pactwright-kit/seller`
 ```ts
 app.get("/translate", pact({
   mode: "exact-refund",                      // or "escrow"
@@ -388,7 +388,7 @@ USDC trustline at startup. Keys come from KMS (B13).
 
 ### 7.1 On-chain — §4.2, §4.8.
 
-### 7.2 TypeScript (`@pactwright/core`, zod)
+### 7.2 TypeScript (`@pactwright-kit/core`, zod)
 ```ts
 export const ModeSchema = z.enum(["exact-refund", "escrow"]);
 export const PactStateSchema = z.enum(["funded", "paid", "allowed", "denied", "settled", "released", "refunded"]);
@@ -539,7 +539,7 @@ interface Gate       { approveBudget(r: BudgetRequest): Promise<BudgetResult> } 
 interface Wallet     { address(): string; signAuthEntry(e: AuthEntry): Promise<AuthEntry> } // MVP: keypair · add-on: Pollar (principal funding)
 interface Verifier   { requestVerdict(i: VerdictInput): Promise<VerdictOutput>; verifyEnvelope(ref: string): Promise<boolean> } // Witness-compatible, first-party
 ```
-Settlement and metering are part of `@pactwright/agent`, not adapters.
+Settlement and metering are part of `@pactwright-kit/agent`, not adapters.
 
 ## 9. Security model
 

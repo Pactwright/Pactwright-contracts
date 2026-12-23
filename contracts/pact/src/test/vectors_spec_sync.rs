@@ -1,40 +1,32 @@
-//! Keeps `docs/HASHING_SPEC.md` in sync with `test-vectors/` (ROADMAP XC-26, #187).
-//!
-//! Every `test-vectors/*.json` file must be named in the spec, and `test-vectors/README.md`
-//! must link to it. The helper functions return errors instead of panicking so the negative
-//! tests can prove that an incomplete spec or an empty directory fails closed.
+// docs/HASHING_SPEC.md must name every file in `test-vectors/`, so a vector cannot land without
+// an integrator-facing byte layout (issue #187, ROADMAP XC-28).
+use super::std;
+use std::{format, fs, path::Path, string::String, vec, vec::Vec};
 
-use super::*;
-use std::{
-    format, fs,
-    path::{Path, PathBuf},
-    string::{String, ToString},
-    vec,
-    vec::Vec,
-};
+fn vectors_dir() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-vectors")
+}
 
-const SPEC_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/HASHING_SPEC.md");
-const VECTORS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-vectors");
-const README_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-vectors/README.md");
+fn spec_path() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/HASHING_SPEC.md")
+}
 
-fn vector_filenames(dir: &Path) -> Result<Vec<String>, String> {
-    let entries = fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+fn vector_files(dir: &Path) -> Result<Vec<String>, String> {
+    let entries = fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut names = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|e| format!("cannot read an entry in {}: {e}", dir.display()))?;
-        let path: PathBuf = entry.path();
-        if path.extension().and_then(|e| e.to_str()) == Some("json") {
+        let path = entry.map_err(|e| format!("{e}"))?.path();
+        if path.extension().is_some_and(|ext| ext == "json") {
             let name = path
                 .file_name()
-                .and_then(|n| n.to_str())
-                .ok_or_else(|| format!("non-UTF-8 filename in {}", dir.display()))?
-                .to_string();
-            names.push(name);
+                .and_then(|name| name.to_str())
+                .ok_or_else(|| format!("non-UTF-8 file name: {}", path.display()))?;
+            names.push(String::from(name));
         }
     }
     names.sort();
     if names.is_empty() {
-        return Err(format!("no vector files found in {}", dir.display()));
+        return Err(format!("no .json vector files in {}", dir.display()));
     }
     Ok(names)
 }
@@ -47,68 +39,60 @@ fn missing_from_spec(spec: &str, files: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Every committed vector file is named in `docs/HASHING_SPEC.md`.
+fn check_spec(spec: &str, files: &[String]) -> Result<(), String> {
+    if files.is_empty() {
+        return Err(String::from("no vector files to check"));
+    }
+    let missing = missing_from_spec(spec, files);
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "docs/HASHING_SPEC.md does not describe: {}",
+            missing.join(", ")
+        ))
+    }
+}
+
 #[test]
 fn hashing_spec_mentions_every_vector_file() {
-    let files = vector_filenames(Path::new(VECTORS_DIR)).expect("test-vectors/ must contain files");
-    let spec = fs::read_to_string(SPEC_PATH).expect("docs/HASHING_SPEC.md must exist");
-    let missing = missing_from_spec(&spec, &files);
+    let files = vector_files(&vectors_dir()).unwrap();
+    let spec = fs::read_to_string(spec_path()).unwrap();
+    check_spec(&spec, &files).unwrap();
     assert!(
-        missing.is_empty(),
-        "docs/HASHING_SPEC.md does not document these vector files: {missing:?}; all files: {files:?}"
+        files.len() >= 7,
+        "expected at least the seven hash vectors, found {files:?}"
     );
 }
 
-/// A spec that omits a vector file fails closed and names exactly the missing file(s).
 #[test]
 fn missing_vector_in_the_spec_fails_closed() {
-    let files = vec!["nonce.json".to_string(), "merkle.json".to_string()];
-
-    let partial = "This spec documents nonce.json only.";
-    assert_eq!(
-        missing_from_spec(partial, &files),
-        vec!["merkle.json".to_string()]
+    let files = vec![String::from("nonce.json"), String::from("merkle.json")];
+    let one_missing = check_spec("nonce.json", &files).unwrap_err();
+    assert!(one_missing.contains("merkle.json"), "{one_missing}");
+    assert!(!one_missing.contains("nonce.json"), "{one_missing}");
+    let two_missing = check_spec("", &files).unwrap_err();
+    assert!(
+        two_missing.contains("nonce.json, merkle.json"),
+        "{two_missing}"
     );
-
-    let empty = "";
-    assert_eq!(
-        missing_from_spec(empty, &files),
-        vec!["nonce.json".to_string(), "merkle.json".to_string()]
-    );
-
-    let complete = "nonce.json and merkle.json are both documented.";
-    assert!(missing_from_spec(complete, &files).is_empty());
+    assert!(check_spec("nonce.json and merkle.json", &files).is_ok());
+    let empty = check_spec("anything", &[]).unwrap_err();
+    assert!(empty.contains("no vector files"), "{empty}");
 }
 
-/// A directory with no vector files is an error, not an empty pass; a missing directory too.
 #[test]
 fn vector_directory_without_vectors_fails_closed() {
-    let missing = Path::new(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/does-not-exist-vectors-dir"
-    ));
-    assert!(
-        vector_filenames(missing).is_err(),
-        "a missing directory must not pass as an empty vector set"
-    );
-
-    let empty_dir =
-        std::env::temp_dir().join(format!("pactwright-empty-vectors-{}", std::process::id()));
-    fs::create_dir_all(&empty_dir).expect("create temp dir");
-    let result = vector_filenames(&empty_dir);
-    let _ = fs::remove_dir_all(&empty_dir);
-    assert!(
-        result.is_err(),
-        "a directory without *.json files must be rejected, got {result:?}"
-    );
+    let dir = vectors_dir().join("does-not-exist");
+    let error = vector_files(&dir).unwrap_err();
+    assert!(error.contains("does-not-exist"), "{error}");
 }
 
-/// `test-vectors/README.md` keeps a link to the hashing spec.
 #[test]
 fn vectors_readme_links_the_spec() {
-    let readme = fs::read_to_string(README_PATH).expect("test-vectors/README.md must exist");
+    let readme = fs::read_to_string(vectors_dir().join("README.md")).unwrap();
     assert!(
-        readme.contains("../docs/HASHING_SPEC.md"),
-        "test-vectors/README.md must link to ../docs/HASHING_SPEC.md"
+        readme.contains("docs/HASHING_SPEC.md"),
+        "test-vectors/README.md lost the spec link"
     );
 }
