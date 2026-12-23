@@ -1,12 +1,12 @@
 //! Bolero property tests for sorted-pair SHA-256 Merkle proof verification and tamper
-//! rejection (ROADMAP C-57, #192).
+//! rejection (ROADMAP C-104, #192).
 //!
 //! Generates 1..=64 random 32-byte leaves, builds the sorted-pair SHA-256 tree (promoting an odd
 //! node, matching `vendor/wasm/receipt_anchor.wasm` v0.2.0), verifies every leaf, and proves that
 //! flipping a random bit in the leaf, root, or any proof sibling—as well as structural proof
 //! tampering—fails closed.
 
-use std::{vec, vec::Vec};
+use super::std::{vec, vec::Vec};
 
 use soroban_sdk::testutils::Address as _;
 use soroban_sdk::{Address, Bytes, BytesN, Env, Vec as SVec};
