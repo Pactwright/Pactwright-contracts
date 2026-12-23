@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-23 |
-| Progress | **97 / 103 tasks (94%)** |
+| Progress | **100 / 106 tasks (94%)** |
 
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · owner `core`/`wave` · size `T`/`M`/`H`.
 
@@ -18,7 +18,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (ADR) · 
 | Section | Tasks | Done | % |
 |---|---|---|---|
 | Foundations (this repo) | 9 | 9 | 100% |
-| Phase 1 — Contracts MVP | 69 | 69 | 100% |
+| Phase 1 — Contracts MVP | 72 | 72 | 100% |
 | Phase 7 — v1 | 1 | 1 | 100% |
 | Cross-cutting (this repo) | 18 | 18 | 100% |
 | Phase 8 — Audit and mainnet | 5 | 0 | 0% |
@@ -111,6 +111,9 @@ The `pact` escrow contract on testnet, tested and cost-bounded.
 - [x] **C-67** `test/fuzz_verdict_sig.rs`: random 64-byte signatures and single-bit flips of `pact_id`, `condition_hash`, `envelope_hash`, `amount` and the signature (bits 0 and 511 included) are all rejected by `record_verdict`, the pact stays `Funded` with its escrow intact, and the untouched pair is still accepted — wave · H · C-16 · ARCH §4.4 · #196 · `test/fuzz-adversarial-harnesses` (2026-12-21)
 - [x] **C-68** `test/fuzz_meter_sig.rs`: random signatures and single-bit mutations of a buyer-signed `UsageVoucher` (units, `pact_id`, signature; `units + 1` on a valid voucher; a foreign key; another pact's voucher) never settle `close_meter`; the pact stays `Funded`, and the untouched voucher still settles — wave · H · P7-01, C-16 · ARCH §4.4, ADR-010 · #197 · `test/fuzz-adversarial-harnesses` (2026-12-21)
 - [x] **C-69** `test/fuzz_terminal_absorbing.rs`: after each of the five terminal paths (M2 settle, `Silence::Pay` settle, `close_meter`, Denied release, expired release), random sequences of `record_verdict`, `settle`, `close_meter`, `release`, `extend_pact_ttl` and ledger advances leave `get_pact` and every token balance identical — wave · M · C-16 · ARCH_ESSENTIALS §4 · #198 · `test/fuzz-adversarial-harnesses` (2026-12-21)
+- [x] **C-70** `test/fuzz_merkle.rs`: bolero properties generating 1..=64 32-byte leaves, computing the sorted-pair SHA-256 root and proofs, verifying every leaf, and asserting a random bit flip in the leaf, root or proof sibling (plus truncated/extended proofs) fails closed; 1-leaf and identical 2-leaf edge cases and non-power-of-two trees are cross-checked against the vendored `ReceiptAnchor` — wave · H · C-16, C-14 · ARCH §4.3, ADR-005 · #192 (2026-12-23)
+- [x] **C-71** `test/fuzz_meter_math.rs`: bolero properties fuzzing `(cap, unit_price, units)`: invalid non-positive inputs fail closed at `open`, `close_meter` never panics on `i128` multiplication overflow and any successful close strictly conserves `cap`; edge cases `unit_price = i128::MAX / 2, units = 3` and `unit_price = 1, units = u32::MAX` fail closed — wave · H · C-16, P7-01 · ARCH §4.4, ADR-010 · #193 (2026-12-23)
+- [x] **C-72** `test/fuzz_verifier_rotation.rs`: bolero properties interleaving `open`, `set_verifier` and `record_verdict` across a pool of 4 deterministic Ed25519 keys, asserting `record_verdict` succeeds iff the signing key matches the pact's snapshotted verifier and timing/amount checks pass; covers `V1 → V2 → V1` snapshot isolation and unauthorized `set_verifier` negatives — wave · H · C-16 · ARCH §4.5 inv. 6, ADR-014 · #194 (2026-12-23)
 
 ## Phase 7 — v1
 
@@ -161,6 +164,7 @@ Ongoing work whose issues live in this repo.
 
 | Date | PR / change | Tasks | Summary |
 |---|---|---|---|
+| 2026-12-23 | `test/issues-192-194-fuzz-suites` (#192, #193, #194) | C-70, C-71, C-72 (new, `[x]`) | Added three test-only bolero property suites wired in `contracts/pact/src/test/mod.rs` and listed in `fuzz/README.md`: `fuzz_merkle.rs` (sorted-pair Merkle verification and tamper rejection across 1..=64 leaves, edge cases, `ReceiptAnchor` parity), `fuzz_meter_math.rs` (`unit_price * units` overflow safety and cap conservation) and `fuzz_verifier_rotation.rs` (verifier key rotation snapshot isolation across interleaved schedules). No contract source, core-team path, workflow, vendor WASM or `Cargo.lock` changed. Progress 97/103 (94%) → **100/106 (94%)**, Phase 1 69 → 72. |
 | 2026-12-23 | `chore/repo-audit-fixes` | — (docs) | Docs name the Kit packages by their current `@pactwright-kit/` scope, and `docs/` links to `ROADMAP.md` and `AGENTS.md` resolve. Progress unchanged. |
 | 2026-12-23 | `wave/pact-187-hashing-spec` (#252; #187) | XC-34 (new, `[x]`) | `docs/HASHING_SPEC.md` gives the byte-level recipe for every file in `test-vectors/` so any Rust, TypeScript, Python or Go implementation can reproduce them without reading the contract: conventions, the `ScVal` encoding used (bytes, symbol padding, `SCV_U32`, the `i128` `Int128Parts` `{ hi: i64, lo: u64 }` layout, address forms with the account `AccountId` key-type word, `SCV_MAP` structs with the present flag and lexicographic field order), then one section per vector. `test-vectors/README.md` links the spec and `contracts/pact/src/test/vectors_spec_sync.rs` (wired in `test/mod.rs`) fails when a `.json` vector file is not named in the spec, when the vector list is empty, or when the README loses the link. No contract, `hashing.rs`, workflow, vendor or lockfile change; the WASM is untouched. Progress 96/102 (94%) → **97/103 (94%)**. |
 | 2026-12-23 | `test/fuzz-adversarial-harnesses` (#287; #195, #196, #197, #198) | C-66, C-67, C-68, C-69 (new, `[x]`) | Four test-only bolero harnesses, each registered in `test/mod.rs` and listed in `fuzz/README.md`: `fuzz_id_derivation.rs` (nonce and `pact_id` determinism and distinctness, repeat `open` fails closed), `fuzz_verdict_sig.rs` (random signatures and single-bit mutations rejected by `record_verdict`), `fuzz_meter_sig.rs` (the same for `close_meter` vouchers) and `fuzz_terminal_absorbing.rs` (every terminal path stays byte-identical under random calls and ledger jumps). No contract, hashing, workflow, lockfile or core-team path changed. Progress 92/98 (94%) → **96/102 (94%)**, Phase 1 65 → 69. |

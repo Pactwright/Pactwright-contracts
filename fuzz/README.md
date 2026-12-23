@@ -33,6 +33,9 @@ fuzz target" are covered by the named unit test instead.
 | `fuzz_verdict_sig.rs` | Random 64-byte signatures and single-bit flips of `pact_id`, `condition_hash`, `envelope_hash`, `amount` or the signature are rejected by `record_verdict`; the pact stays `Funded`. |
 | `fuzz_meter_sig.rs` | Random signatures and single-bit mutations of a buyer-signed voucher never settle `close_meter`; the pact stays `Funded`. |
 | `fuzz_terminal_absorbing.rs` | After any terminal path, random verdict, settle, close, release, TTL and ledger-advance sequences change neither `get_pact` nor any balance. |
+| `fuzz_merkle.rs` | Sorted-pair SHA-256 Merkle trees of 1..=64 leaves verify every leaf; a 1-bit flip in the leaf, root or proof sibling, a truncated or extended proof, and 1-leaf/duplicate-leaf edge cases all fail closed, with `ReceiptAnchor` parity checks. |
+| `fuzz_meter_math.rs` | Random `(cap, unit_price, units)` never panic `close_meter` on `i128` overflow and any successful close conserves `cap`; overflowing and over-cap products fail closed. |
+| `fuzz_verifier_rotation.rs` | Interleaved `open`, `set_verifier` and `record_verdict` schedules across 4 keys: `record_verdict` succeeds only with the pact's snapshotted verifier, including after rotating `V1 → V2 → V1`. |
 
 ## Running
 
