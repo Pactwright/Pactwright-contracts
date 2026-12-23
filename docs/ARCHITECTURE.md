@@ -571,7 +571,7 @@ Settlement and metering are part of `@pactwright-kit/agent`, not adapters.
 
 | Layer | Choice |
 |---|---|
-| Contracts | Rust, `soroban-sdk` 28.x, `stellar-cli` 28.x, `wasm32v1-none`; Accensa `RefundVault` + `ReceiptAnchor` as pinned WASM |
+| Contracts | Rust, `soroban-sdk` 29.x, `stellar-cli` 28.x, `wasm32v1-none`; Accensa `RefundVault` + `ReceiptAnchor` as pinned WASM |
 | Contract quality | Tollcraft cost-lint (its pinned nightly) + budget-assert; `clippy`, `cargo-deny`, `bolero` fuzzing |
 | Runtime | Node.js 24, TypeScript strict, pnpm workspaces, `zod` 4 |
 | Stellar | `@stellar/stellar-sdk`; Stellar RPC; a history source for backfill |

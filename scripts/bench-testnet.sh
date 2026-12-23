@@ -158,6 +158,8 @@ for name, body in re.findall(r"^(\w+)\s*=\s*\{([^}]*)\}", open("budget.toml").re
 failed = False
 for row in json.load(open(sys.argv[1]))["rows"]:
     for metric, limit in limits.get(row["label"], {}).items():
+        if metric not in row:
+            continue  # fee_stroops is a recorded fee, not a limit on the transaction
         status = "FAIL" if row[metric] > limit else "ok"
         failed |= status == "FAIL"
         print(f"{status:4} {row['label']:15} {metric:16} {row[metric]:>10} <= {limit}")

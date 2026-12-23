@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Versioning follows SemV
 pre-1.0 minor versions may contain breaking changes.
 
 ## [Unreleased]
+- `soroban-sdk` 28.0.0 → 29.0.1. No contract source change; the build hash becomes `1ed305fd…`. Costs re-measured locally and on testnet, no limit raised (#119). The deployed testnet contract is unchanged.
+- `scripts/bench-testnet.sh --check` no longer crashes on the recorded `fee_stroops` values in `budget.toml`.
 - `pact-sign`: one exit-code table for every subcommand (0 ok, 1 usage or malformed input, 2 cryptographic check failed, 3 input could not be read) and a global `--json` flag that reports failures as `{"ok":false,"code","message"}` on stderr (#160). **Behaviour change:** malformed `verify-merkle` input now exits 1 (was 2) and an unreadable `sign-delivery --body-file` exits 3 (was 1).
 - `pact-sign inspect-cert <file|->`: offline certificate summary and leaf, amount and Merkle-proof check (#161).
 - `pact-sign stroops`: exact decimal ⇄ `i128` stroop conversion with integer math only (#163).

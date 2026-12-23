@@ -14,10 +14,10 @@ allow = [
 
 [advisories]
 yanked = "deny"
-# Every entry below is in the pinned `soroban-sdk` 28.0.0 / `soroban-env-host` 28.0.2
+# Every entry below is in the pinned `soroban-sdk` 29.0.1 / `soroban-env-host` 29.0.1
 # dependency tree. The workspace does not call these crates directly, the contract WASM
-# never includes the host crates, and `Cargo.lock` stays frozen until the `soroban-sdk` 30
-# upgrade (Dependabot #119) is taken. Re-check this list on every SDK bump.
+# never includes the host crates. Re-checked on the 29.0.1 upgrade (#119); re-check this list on
+# every SDK bump.
 ignore = [
     # `crypto-bigint` 0.5.5, used by the host's k256/p256 crates; fixed upstream in 0.7.6.
     "RUSTSEC-2026-0387",
@@ -26,10 +26,6 @@ ignore = [
     "RUSTSEC-2026-0620",
     # `paste` 1.0.15, unmaintained proc-macro reached through the host's ark-ff/wasmi_core.
     "RUSTSEC-2024-0436",
-    # `serde_json` 1.0.154, build/host dependency of soroban-sdk and stellar-strkey.
-    "RUSTSEC-2026-0649",
-    "RUSTSEC-2026-0650",
-    "RUSTSEC-2026-0659",
 ]
 
 [bans]

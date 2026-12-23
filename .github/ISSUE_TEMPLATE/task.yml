@@ -44,7 +44,7 @@ body:
       label: Tech stack
       description: Languages, versions and tools the change touches.
       value: |
-        - Rust 1.98.1, `soroban-sdk` 28.0.0, target `wasm32v1-none`
+        - Rust 1.98.1, `soroban-sdk` 29.0.1, target `wasm32v1-none`
         - `stellar-cli` 28.1.0 for build and deploy
         - Tests: `cargo test`, `#[budget_*]` assertions, Tollcraft cost-lint
     validations:
