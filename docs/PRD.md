@@ -8,8 +8,8 @@
 | Owners | Accensa + Tollcraft maintainers |
 | Repos | `pactwright/pactwright-contracts` · `pactwright/pactwright-kit` · `pactwright/pactwright-studio` (+ a `pact` scheme contributed to `accensa/x402-facilitator-stellar`) |
 | Network | Stellar (Soroban) — testnet first |
-| Companion docs | [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`ARCHITECTURE_ESSENTIALS.md`](ARCHITECTURE_ESSENTIALS.md) · [`project_structure.md`](project_structure.md) · [`ROADMAP.md`](ROADMAP.md) |
-| Process | **Every contribution updates [`ROADMAP.md`](ROADMAP.md)** (task status, counts, Update log). See [`AGENTS.md`](AGENTS.md) §1. |
+| Companion docs | [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`ARCHITECTURE_ESSENTIALS.md`](ARCHITECTURE_ESSENTIALS.md) · [`project_structure.md`](project_structure.md) · [`ROADMAP.md`](../ROADMAP.md) |
+| Process | **Every contribution updates [`ROADMAP.md`](../ROADMAP.md)** (task status, counts, Update log). See [`AGENTS.md`](../AGENTS.md) §1. |
 
 ---
 
@@ -164,7 +164,7 @@ Priority: **P0** = MVP · **P1** = v1 · **P2** = later.
 ### 6.8 Interfaces
 | ID | Requirement | P |
 |---|---|---|
-| FR-I1 | TypeScript SDK (`@pactwright/agent`, `@pactwright/seller`). | P0 |
+| FR-I1 | TypeScript SDK (`@pactwright-kit/agent`, `@pactwright-kit/seller`). | P0 |
 | FR-I2 | MCP tools: find sellers, buy, get pact, dispute, get certificate. | P0 |
 | FR-I3 | Express middleware (P0); Hono middleware (P1). | P0/P1 |
 | FR-I4 | Studio: public pact timeline and certificate viewer. | P0 |
