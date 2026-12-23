@@ -1,4 +1,4 @@
-//! Bolero fuzzer for the event-cardinality invariant (ROADMAP C-58, #200).
+//! Bolero fuzzer for the event-cardinality invariant (ROADMAP C-97, #200).
 //!
 //! Studio's indexer expects a 1-to-1 mapping between a contract transition and one
 //! `('pact', <name>)` lifecycle event. Across random lifecycle paths, every successful state
@@ -8,8 +8,8 @@
 use std::string::String;
 
 use soroban_sdk::testutils::Events as _;
-use soroban_sdk::BytesN;
 use soroban_sdk::xdr::{ContractEventBody, ScVal};
+use soroban_sdk::BytesN;
 
 use super::fuzz::seed_lines;
 use super::*;
@@ -86,7 +86,11 @@ fn run_path(kind: u8, nonce: u64, cap_raw: u64, choice: u8) {
             assert_events(&f, 1, "open");
             f.verdict(&id, Verdict::Allow, cap);
             assert_events(&f, 1, "verdict");
-            let actual = if choice % 2 == 0 { cap } else { (cap / 2).max(1) };
+            let actual = if choice.is_multiple_of(2) {
+                cap
+            } else {
+                (cap / 2).max(1)
+            };
             f.pact.settle(&id, &actual);
             assert_events(&f, 1, "settle");
             assert_eq!(f.pact.get_pact(&id).state, PactState::Settled);
@@ -118,28 +122,19 @@ fn run_path(kind: u8, nonce: u64, cap_raw: u64, choice: u8) {
             let _ = f.pact.get_config();
             assert_events(&f, 0, "get_config");
             let unknown = BytesN::from_array(&f.env, &[0xaa; 32]);
-            assert_eq!(
-                f.pact.try_get_pact(&unknown),
-                Err(Ok(Error::PactNotFound))
-            );
+            assert_eq!(f.pact.try_get_pact(&unknown), Err(Ok(Error::PactNotFound)));
             assert_events(&f, 0, "get_pact unknown");
         }
         // Rejected transitions publish nothing and leave state and funds untouched.
         4 => {
             let mut zero_cap = f.params(nonce);
             zero_cap.cap = 0;
-            assert_eq!(
-                f.pact.try_open(&zero_cap),
-                Err(Ok(Error::InvalidAmount))
-            );
+            assert_eq!(f.pact.try_open(&zero_cap), Err(Ok(Error::InvalidAmount)));
             assert_events(&f, 0, "open zero cap");
 
             let mut bad_deadline = f.params(nonce);
             bad_deadline.verdict_deadline = f.now();
-            assert_eq!(
-                f.pact.try_open(&bad_deadline),
-                Err(Ok(Error::BadDeadlines))
-            );
+            assert_eq!(f.pact.try_open(&bad_deadline), Err(Ok(Error::BadDeadlines)));
             assert_events(&f, 0, "open bad deadline");
 
             let mut params = f.params(nonce);
@@ -149,16 +144,10 @@ fn run_path(kind: u8, nonce: u64, cap_raw: u64, choice: u8) {
             let escrow = f.escrow_balance();
             assert_eq!(escrow, cap);
 
-            assert_eq!(
-                f.pact.try_open(&params),
-                Err(Ok(Error::AlreadyExists))
-            );
+            assert_eq!(f.pact.try_open(&params), Err(Ok(Error::AlreadyExists)));
             assert_events(&f, 0, "duplicate open");
 
-            assert_eq!(
-                f.pact.try_settle(&id, &cap),
-                Err(Ok(Error::InvalidState))
-            );
+            assert_eq!(f.pact.try_settle(&id, &cap), Err(Ok(Error::InvalidState)));
             assert_events(&f, 0, "settle while funded");
 
             let signature = f.sign_usage(&id, 1);
@@ -238,12 +227,7 @@ fn run_path(kind: u8, nonce: u64, cap_raw: u64, choice: u8) {
 #[test]
 fn fuzz_event_cardinality_one_per_transition() {
     for seed in seed_lines("fuzz_event_cardinality", 4) {
-        run_path(
-            seed[0] as u8,
-            seed[1] as u64,
-            seed[2] as u64,
-            seed[3] as u8,
-        );
+        run_path(seed[0] as u8, seed[1] as u64, seed[2] as u64, seed[3] as u8);
     }
 
     bolero::check!()

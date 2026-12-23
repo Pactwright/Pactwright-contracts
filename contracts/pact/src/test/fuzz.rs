@@ -1,10 +1,9 @@
-//! Bolero property tests (ROADMAP C-16, C-57…C-60). They run under `cargo test` with a bounded
+//! Bolero property tests (ROADMAP C-16, C-96…C-99). They run under `cargo test` with a bounded
 //! number of iterations and replay the committed boundary seeds in `fuzz/corpus/`; see
 //! `fuzz/README.md` for the layout and for longer runs with `cargo bolero test`.
 
 use std::{
-    format,
-    fs,
+    format, fs,
     path::{Path, PathBuf},
     process::Command,
     string::String,
@@ -76,8 +75,8 @@ fn read_seed_lines(dir: &Path, fields: usize) -> Result<Vec<Vec<i128>>, String> 
         if line.contains('\n') {
             return Err(format!("seed {} has more than one line", path.display()));
         }
-        let values = parse_seed(line, fields)
-            .map_err(|e| format!("seed {}: {e}", path.display()))?;
+        let values =
+            parse_seed(line, fields).map_err(|e| format!("seed {}: {e}", path.display()))?;
         out.push(values);
     }
     Ok(out)
@@ -86,8 +85,7 @@ fn read_seed_lines(dir: &Path, fields: usize) -> Result<Vec<Vec<i128>>, String> 
 /// Committed seeds first, then bolero's random cases.
 pub(super) fn seed_lines(target: &str, fields: usize) -> Vec<Vec<i128>> {
     let dir = seed_dir(target);
-    read_seed_lines(&dir, fields)
-        .unwrap_or_else(|e| panic!("{e}; run scripts/seed_fuzz_corpus.sh"))
+    read_seed_lines(&dir, fields).unwrap_or_else(|e| panic!("{e}; run scripts/seed_fuzz_corpus.sh"))
 }
 
 fn sign_usage_with(f: &Fixture, key: &SigningKey, pact_id: &BytesN<32>, units: u32) -> BytesN<64> {
@@ -281,13 +279,7 @@ fn fuzz_metered_amounts_sum_to_cap() {
         });
 }
 
-fn check_usage(
-    sig_lo: [u8; 32],
-    signed_raw: u32,
-    other_raw: u32,
-    byte_idx: u8,
-    key_seed: u8,
-) {
+fn check_usage(sig_lo: [u8; 32], signed_raw: u32, other_raw: u32, byte_idx: u8, key_seed: u8) {
     let f = Fixture::new();
     let unit_price = 1_000i128;
     let max_units = (CAP / unit_price) as u32;
@@ -422,12 +414,7 @@ fn check_deadlines(verdict_raw: u32, settle_raw: u32, jump: u32, raw: bool) {
 fn fuzz_deadlines_never_trap() {
     for seed in seed_lines("fuzz_deadlines_never_trap", 4) {
         assert!(seed[3] == 0 || seed[3] == 1, "raw flag must be 0 or 1");
-        check_deadlines(
-            seed[0] as u32,
-            seed[1] as u32,
-            seed[2] as u32,
-            seed[3] != 0,
-        );
+        check_deadlines(seed[0] as u32, seed[1] as u32, seed[2] as u32, seed[3] != 0);
     }
 
     bolero::check!()
@@ -473,7 +460,10 @@ fn fuzz_seed_parser_rejects_malformed_inputs() {
 /// drifted corpus. Every generated seed is plain ASCII text and the corpus stays under 4 KiB.
 #[test]
 fn fuzz_seed_corpus_script_is_idempotent_and_fails_closed() {
-    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/seed_fuzz_corpus.sh");
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../scripts/seed_fuzz_corpus.sh"
+    );
     let tmp = std::env::temp_dir().join(format!("pactwright-fuzz-seeds-{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).expect("temp dir");
@@ -489,10 +479,7 @@ fn fuzz_seed_corpus_script_is_idempotent_and_fails_closed() {
                 if path.is_dir() {
                     stack.push(path);
                 } else {
-                    let name = format!(
-                        "{}",
-                        path.strip_prefix(dir).expect("relative").display()
-                    );
+                    let name = format!("{}", path.strip_prefix(dir).expect("relative").display());
                     files.push((name, fs::read(&path).expect("read seed")));
                 }
             }
@@ -502,17 +489,24 @@ fn fuzz_seed_corpus_script_is_idempotent_and_fails_closed() {
     };
 
     // Valid run, then the same run again: identical bytes.
-    assert!(run(&["--out", out.to_str().unwrap()]).expect("run script").success());
+    assert!(run(&["--out", out.to_str().unwrap()])
+        .expect("run script")
+        .success());
     let first = snapshot(&out);
     assert!(!first.is_empty());
-    assert!(run(&["--out", out.to_str().unwrap()]).expect("rerun script").success());
+    assert!(run(&["--out", out.to_str().unwrap()])
+        .expect("rerun script")
+        .success());
     assert_eq!(snapshot(&out), first, "seed script is not idempotent");
     assert!(run(&["--check", "--out", out.to_str().unwrap()])
         .expect("check script")
         .success());
 
     let total: usize = first.iter().map(|(_, bytes)| bytes.len()).sum();
-    assert!(total > 0 && total < MAX_CORPUS_BYTES, "corpus is {total} bytes");
+    assert!(
+        total > 0 && total < MAX_CORPUS_BYTES,
+        "corpus is {total} bytes"
+    );
     for (name, bytes) in &first {
         assert!(!bytes.is_empty());
         assert!(
@@ -535,9 +529,7 @@ fn fuzz_seed_corpus_script_is_idempotent_and_fails_closed() {
     assert_eq!(fs::read(&not_dir).expect("unchanged file"), b"x");
 
     // A drifted or corrupted committed seed makes --check fail closed.
-    let seed_file = out
-        .join("fuzz_receipt_leaf")
-        .join("paid.txt");
+    let seed_file = out.join("fuzz_receipt_leaf").join("paid.txt");
     fs::write(&seed_file, b"tampered\n").expect("tamper seed");
     assert!(!run(&["--check", "--out", out.to_str().unwrap()])
         .expect("check script")

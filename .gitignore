@@ -5,3 +5,6 @@ target/
 .DS_Store
 test_snapshots/
 dist/
+
+__pycache__/
+*.pyc

@@ -36,7 +36,7 @@ fn parse_input(args: &[String]) -> Result<(String, String, String), CliError> {
     parse_verify_args(args, PAYLOAD_FLAGS)
 }
 
-fn parse_attestation(env: &Env, root: &Json) -> Result<VerdictAttestation, CliError> {
+pub(crate) fn parse_attestation(env: &Env, root: &Json) -> Result<VerdictAttestation, CliError> {
     let object = unwrap_payload(root, "VerdictAttestation")?;
     let pact_id = required_hex32(object, "pact_id")?;
     let condition_hash = required_hex32(object, "condition_hash")?;

@@ -1,4 +1,4 @@
-//! Bolero fuzzer for `hashing::receipt_leaf` (ROADMAP C-57, #199).
+//! Bolero fuzzer for `hashing::receipt_leaf` (ROADMAP C-96, #199).
 //!
 //! Every field of the leaf preimage — `pact_id`, `transition`, `to_seller`, `to_buyer`,
 //! `envelope_hash` and `ledger` — must affect the 32-byte SHA-256 digest, so no two distinct
@@ -189,15 +189,7 @@ fn check_leaf(
                 // The protocol encodes `None` as 32 zero bytes, so these two forms are equal.
                 assert_eq!(
                     base,
-                    leaf(
-                        env,
-                        &pact_id,
-                        transition,
-                        to_seller,
-                        to_buyer,
-                        None,
-                        ledger,
-                    )
+                    leaf(env, &pact_id, transition, to_seller, to_buyer, None, ledger,)
                 );
                 assert_ne!(
                     base,
@@ -214,15 +206,7 @@ fn check_leaf(
             } else {
                 assert_ne!(
                     base,
-                    leaf(
-                        env,
-                        &pact_id,
-                        transition,
-                        to_seller,
-                        to_buyer,
-                        None,
-                        ledger,
-                    ),
+                    leaf(env, &pact_id, transition, to_seller, to_buyer, None, ledger,),
                     "dropping the envelope collided"
                 );
                 let mut flipped = current.to_array();
@@ -274,7 +258,11 @@ fn check_leaf(
     }
 
     // ledger: +1 (or -1 at u32::MAX) changes the leaf.
-    let ledger_step = if ledger == u32::MAX { ledger - 1 } else { ledger + 1 };
+    let ledger_step = if ledger == u32::MAX {
+        ledger - 1
+    } else {
+        ledger + 1
+    };
     assert_ne!(
         base,
         leaf(
@@ -307,16 +295,18 @@ fn fuzz_receipt_leaf_changes_on_every_field_mutation() {
     bolero::check!()
         .with_type::<(u8, u32, i128, i128, u8, u32)>()
         .with_iterations(ITERATIONS)
-        .for_each(|&(pact_fill, transition_raw, to_seller, to_buyer, envelope_selector, ledger)| {
-            check_leaf(
-                pact_fill,
-                transition_raw,
-                to_seller,
-                to_buyer,
-                envelope_selector,
-                ledger,
-            );
-        });
+        .for_each(
+            |&(pact_fill, transition_raw, to_seller, to_buyer, envelope_selector, ledger)| {
+                check_leaf(
+                    pact_fill,
+                    transition_raw,
+                    to_seller,
+                    to_buyer,
+                    envelope_selector,
+                    ledger,
+                );
+            },
+        );
 }
 
 /// All four transition types produce different leaves for the same amounts and ledger.
@@ -351,14 +341,15 @@ fn receipt_leaf_invalid_transition_fails_closed() {
     let pact_id = fill(&env, 0);
     let valid: std::vec::Vec<[u8; 32]> = TRANSITIONS
         .iter()
-        .map(|&t| {
-            hashing::receipt_leaf(&env, &pact_id, t, 0, 0, None, 0).to_array()
-        })
+        .map(|&t| hashing::receipt_leaf(&env, &pact_id, t, 0, 0, None, 0).to_array())
         .collect();
     for invalid in [0u32, 5u32, u32::MAX] {
         let first = hashing::receipt_leaf(&env, &pact_id, invalid, 0, 0, None, 0).to_array();
         let second = hashing::receipt_leaf(&env, &pact_id, invalid, 0, 0, None, 0).to_array();
-        assert_eq!(first, second, "invalid transition must still be deterministic");
+        assert_eq!(
+            first, second,
+            "invalid transition must still be deterministic"
+        );
         assert!(
             !valid.contains(&first),
             "invalid transition {invalid} collided with a valid leaf"

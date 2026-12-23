@@ -1,4 +1,4 @@
-//! Bolero fuzzer for the storage-footprint invariant (ROADMAP C-59, #201).
+//! Bolero fuzzer for the storage-footprint invariant (ROADMAP C-98, #201).
 //!
 //! ARCHITECTURE_ESSENTIALS §4 forbids unbounded data in instance storage. Opening up to 50
 //! random pacts and settling them to terminal states must keep instance storage at exactly one
@@ -231,24 +231,18 @@ fn storage_bounds_fail_closed_on_invalid_inputs() {
     let mut self_dealing = f.params(2);
     self_dealing.seller = f.buyer.clone();
     for _ in 0..10 {
-        assert_eq!(
-            f.pact.try_open(&self_dealing),
-            Err(Ok(Error::SelfDealing))
-        );
+        assert_eq!(f.pact.try_open(&self_dealing), Err(Ok(Error::SelfDealing)));
     }
     storage_shape(&f, &[]);
 
     let unknown = BytesN::from_array(&f.env, &[0x55; 32]);
-    assert_eq!(
-        f.pact.try_get_pact(&unknown),
-        Err(Ok(Error::PactNotFound))
-    );
+    assert_eq!(f.pact.try_get_pact(&unknown), Err(Ok(Error::PactNotFound)));
     storage_shape(&f, &[]);
 
     let id = f.open(1);
-    storage_shape(&f, &[id.clone()]);
+    storage_shape(&f, std::slice::from_ref(&id));
     assert_eq!(f.pact.try_open(&f.params(1)), Err(Ok(Error::AlreadyExists)));
-    storage_shape(&f, &[id.clone()]);
+    storage_shape(&f, std::slice::from_ref(&id));
 
     // Closing the meter on an unknown pact fails before any write.
     let signature = f.sign_usage(&unknown, 0);

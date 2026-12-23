@@ -12,12 +12,21 @@
 //! input, 2 a cryptographic check failed, 3 a named input could not be read. The global `--json`
 //! flag turns a failure into one `{"ok":false,"code":"...","message":"..."}` line on stderr.
 
+mod batch_verify;
+mod build_merkle;
+mod condition_hash;
+mod decode_xdr;
 mod delivery;
+mod diff_vectors;
+mod envelope_hash;
 mod error;
+mod flags;
 mod inspect_cert;
 mod io;
 mod keygen;
 mod merkle;
+mod pact_id;
+mod receipt_leaf;
 mod stroops;
 mod verify_common;
 mod verify_usage;
@@ -41,6 +50,11 @@ pub(crate) const COMMANDS: &[(&str, &str, &str)] = &[
         "pact-id",
         "pact-sign pact-id (<contract> <buyer> <seller> <nonce> <condition_hash> | --stdin)",
         "Compute a pact id exactly as the contract does",
+    ),
+    (
+        "condition-hash",
+        "pact-sign condition-hash (--file <path> | --stdin)",
+        "Compute a condition's canonical-JSON SHA-256 digest",
     ),
     (
         "verdict",
@@ -93,6 +107,11 @@ pub(crate) const COMMANDS: &[(&str, &str, &str)] = &[
         "Check a sorted-pair SHA-256 Merkle inclusion proof",
     ),
     (
+        "build-merkle",
+        "pact-sign build-merkle --leaves <file>",
+        "Build a Merkle root and inclusion proofs for 64-hex leaf hashes",
+    ),
+    (
         "inspect-cert",
         "pact-sign inspect-cert <file|->",
         "Summarize a certificate and check its leaf and Merkle proof",
@@ -102,6 +121,36 @@ pub(crate) const COMMANDS: &[(&str, &str, &str)] = &[
         "pact-sign stroops (--to-stroops <decimal> | --from-stroops <i128>)",
         "Convert between decimal amounts and i128 stroops exactly",
     ),
+    (
+        "verify-envelope-hash",
+        "pact-sign verify-envelope-hash --file <envelope.json> [--expected <64-hex>] [--print-only]",
+        "Check the SHA-256 of a canonical verdict-v1 envelope",
+    ),
+    (
+        "diff-vectors",
+        "pact-sign diff-vectors <dir_a> <dir_b>",
+        "Report field-level drift between two test-vector directories",
+    ),
+    (
+        "compute-pact-id",
+        "pact-sign compute-pact-id --contract <C...> --buyer <G...|C...> --seller <G...|C...> (--idempotency-key <text> | --nonce <u64>) --condition-hash <hex> [--json]",
+        "Compute the nonce and pact id from labelled inputs, with the preimage",
+    ),
+    (
+        "compute-receipt-leaf",
+        "pact-sign compute-receipt-leaf (--pact-id <hex> --transition paid|settled|released|refunded --to-seller <stroops> --to-buyer <stroops> [--envelope-hash <hex>] --ledger <u32> | --input <json|@file>) [--json]",
+        "Compute the receipt leaf of a terminal transition",
+    ),
+    (
+        "decode-xdr",
+        "pact-sign decode-xdr --type verdict|usage|open-params (--xdr <base64|hex> | --file <path>) [--encoding auto|hex|base64]",
+        "Decode a contract struct's ScVal XDR to JSON",
+    ),
+    (
+        "batch-verify",
+        "pact-sign batch-verify --kind verdict|usage --input <file|->",
+        "Verify an NDJSON file of verdict or usage signatures",
+    ),
 ];
 
 fn help_text() -> String {
@@ -110,12 +159,13 @@ fn help_text() -> String {
          usage: pact-sign [--json] <command> [args...]\n\ncommands:\n",
     );
     for (name, _, summary) in COMMANDS {
-        text.push_str(&format!("  {name:<16} {summary}\n"));
+        text.push_str(&format!("  {name:<20} {summary}\n"));
     }
     text.push_str(
         "\nglobal flags:\n  --json           report failures as one JSON object on stderr \
-         (inspect-cert also prints its result as JSON)\n  --help, -h       show this help; \
-         `pact-sign <command> --help` shows one command\n\nexit codes: 0 ok, 1 usage or \
+         (inspect-cert, compute-pact-id and compute-receipt-leaf also print their result as JSON)\n  --help, -h       show this help; \
+         `pact-sign <command> --help` shows one command\n  --version, -V    print the \
+         version and exit\n\nexit codes: 0 ok, 1 usage or \
          malformed input, 2 cryptographic check failed, 3 input could not be read\n",
     );
     text
@@ -336,6 +386,10 @@ fn run(args: &[String], json: bool) -> Result<(), CliError> {
         print!("{}", help_text());
         return Ok(());
     }
+    if matches!(command, "--version" | "-V") {
+        println!("pact-sign {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     if !COMMANDS.iter().any(|(name, _, _)| *name == command) {
         return Err(CliError::usage(format!(
             "unknown command `{command}`; run `pact-sign --help` for the list"
@@ -348,6 +402,7 @@ fn run(args: &[String], json: bool) -> Result<(), CliError> {
     }
     match command {
         "pact-id" => pact_id(args),
+        "condition-hash" => condition_hash::run(rest),
         "verdict" => verdict(args),
         "usage" => usage(args),
         "pubkey" => {
@@ -361,8 +416,15 @@ fn run(args: &[String], json: bool) -> Result<(), CliError> {
         "verify-delivery" => valid(delivery::run_verify(rest)),
         "verify-vectors" => verify_vectors::run(rest),
         "verify-merkle" => merkle::run(rest),
+        "build-merkle" => build_merkle::run(rest),
         "inspect-cert" => inspect_cert::run(rest, json),
         "stroops" => stroops::run(rest),
+        "verify-envelope-hash" => envelope_hash::run(rest),
+        "diff-vectors" => diff_vectors::run(rest),
+        "compute-pact-id" => pact_id::run(rest, json),
+        "compute-receipt-leaf" => receipt_leaf::run(rest, json),
+        "decode-xdr" => decode_xdr::run(rest),
+        "batch-verify" => batch_verify::run(rest),
         _ => unreachable!("every name in COMMANDS has an arm above"),
     }
 }

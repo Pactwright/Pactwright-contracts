@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Draft v0.2 — 2026-10-28 (matches ARCHITECTURE v0.2) |
-| Companion docs | [`PRD.md`](PRD.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`ARCHITECTURE_ESSENTIALS.md`](ARCHITECTURE_ESSENTIALS.md) · [`ROADMAP.md`](ROADMAP.md) |
-| Process | **Every contribution updates `ROADMAP.md`** ([`AGENTS.md`](AGENTS.md) §1); enforced by the `roadmap-check` workflow in every repo |
+| Companion docs | [`PRD.md`](PRD.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`ARCHITECTURE_ESSENTIALS.md`](ARCHITECTURE_ESSENTIALS.md) · [`ROADMAP.md`](../ROADMAP.md) |
+| Process | **Every contribution updates `ROADMAP.md`** ([`AGENTS.md`](../AGENTS.md) §1); enforced by the `roadmap-check` workflow in every repo |
 
 > `(P1)` / `(P2)` mark folders that stay empty until that release. Everything unmarked is MVP.
 
@@ -34,7 +34,7 @@ whose exact path follows that repo's layout (e.g. `src/pact/`).
 ```
 pactwright-contracts ── release assets: pact.wasm + hash, TS bindings, test-vectors ──▶ pactwright-kit
 pactwright-contracts ── deployments/<network>.env ──▶ kit, studio, facilitator config
-pactwright-kit       ── npm: @pactwright/core, /contracts-client, /agent, /seller, /mcp ──▶ pactwright-studio
+pactwright-kit       ── npm: @pactwright-kit/core, /contracts-client, /agent, /seller, /mcp ──▶ pactwright-studio
 pactwright-kit/core  ── npm ──▶ facilitator pact scheme (hashing + 402 schema)
 ```
 
@@ -126,7 +126,7 @@ pactwright-kit/
 ├── eslint.config.mjs · .prettierrc.json · .nvmrc
 ├── .env.example                  every variable, commented
 ├── packages/
-│   ├── core/                     @pactwright/core
+│   ├── core/                     @pactwright-kit/core
 │   │   ├── src/
 │   │   │   ├── schemas.ts        Mode, PactState, Transition, PactwrightExtra (v2), Certificate
 │   │   │   ├── hashing.ts        nonce, pactId, conditionHash, attestation/usage/delivery msgs, leaf
@@ -135,8 +135,8 @@ pactwright-kit/
 │   │   │   ├── network.ts        fails if passphrase / RPC config is incomplete
 │   │   │   └── index.ts
 │   │   └── test/vectors.test.ts  runs the pinned contracts release's test-vectors
-│   ├── contracts-client/         @pactwright/contracts-client — generated bindings, never hand-edited
-│   ├── agent/                    @pactwright/agent
+│   ├── contracts-client/         @pactwright-kit/contracts-client — generated bindings, never hand-edited
+│   ├── agent/                    @pactwright-kit/agent
 │   │   └── src/
 │   │       ├── client.ts         createPactwright()
 │   │       ├── buy.ts            402 → exact pay (M0) or pact open (M2) → body + delivery receipt
@@ -145,7 +145,7 @@ pactwright-kit/
 │   │       ├── meter-loop.ts     (P1) signs cumulative usage vouchers, never beyond cap
 │   │       ├── certificate.ts    pending | anchored
 │   │       └── accounts.ts       agent create (sponsored reserves + trustline), top-up
-│   ├── seller/                   @pactwright/seller
+│   ├── seller/                   @pactwright-kit/seller
 │   │   └── src/
 │   │       ├── pact.ts           route options → behavior
 │   │       ├── express.ts
@@ -157,9 +157,9 @@ pactwright-kit/
 │   │       ├── hooks/refund.ts   M0 RefundVault.refund on DENY / partial
 │   │       ├── hooks/meter.ts    (P1) keeps latest voucher, calls close_meter
 │   │       └── hooks/proof-of-purchase.ts  (P2) batched, delayed BookerBob add_member
-│   ├── mcp/                      @pactwright/mcp
+│   ├── mcp/                      @pactwright-kit/mcp
 │   │   └── src/tools/            find-sellers, buy, get-pact, dispute, get-certificate
-│   ├── adapters/                 @pactwright/adapters
+│   ├── adapters/                 @pactwright-kit/adapters
 │   │   └── src/
 │   │       ├── types.ts          Discovery, Reputation, Gate, Wallet, Verifier
 │   │       ├── discovery-bazaar/
@@ -170,7 +170,7 @@ pactwright-kit/
 │   │       ├── wallet-keypair/
 │   │       ├── wallet-pollar/            (P1) principal funding
 │   │       └── verifier-witness/
-│   └── cli/                      @pactwright/cli
+│   └── cli/                      @pactwright-kit/cli
 │       └── src/commands/         verify, pact, agent-create, agent-topup
 ├── services/
 │   └── verifier/
@@ -244,7 +244,7 @@ pactwright-studio/
 
 | Topic | Rule |
 |---|---|
-| Names | Crates `pactwright-*` · npm `@pactwright/*` · events `("pact", <name>)` |
+| Names | Crates `pactwright-*` · npm `@pactwright-kit/*` · events `("pact", <name>)` |
 | Amounts | `i128` stroops on-chain · decimal strings in TS, converted only in `core/amounts.ts` · `numeric(30,7)` in SQL |
 | Hashing | Only `contracts/pact/src/hashing.rs` and `packages/core/src/hashing.ts`; both tested against `test-vectors/` |
 | Config | Every variable in `.env.example`; startup fails on incomplete network config |
