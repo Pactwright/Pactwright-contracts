@@ -137,6 +137,13 @@ class ValidateTests(unittest.TestCase):
         self.assertTrue(any("opne" in e for e in errors), errors)
         self.assertTrue(any("'open'" in e and "missing" in e for e in errors), errors)
 
+    def test_zero_disk_read_is_allowed(self):
+        budget = valid_budget()
+        budget["tier_b"]["record_verdict"]["disk_read_bytes"] = 0
+        self.assertEqual(module.validate(budget, ENTRYPOINTS), [])
+        budget["tier_b"]["record_verdict"]["disk_read_bytes"] = False
+        self.assertNotEqual(module.validate(budget, ENTRYPOINTS), [])
+
     def test_zero_ceiling_fails(self):
         budget = valid_budget()
         budget["tier_b"]["open"]["instructions"] = 0

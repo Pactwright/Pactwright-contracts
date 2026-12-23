@@ -2,7 +2,8 @@
 """Validate budget.toml against the pact contract's exported entrypoints.
 
 Every budget-tracked public entrypoint in contracts/pact/src/lib.rs must have an
-entry under [tier_b] in budget.toml with positive integer limits. Every key in
+entry under [tier_b] in budget.toml with positive integer limits (disk_read_bytes
+may be 0). Every key in
 [tier_b] must also match a real exported entrypoint, so a typo cannot silently
 disable a budget regression check.
 
@@ -28,6 +29,9 @@ DEFAULT_LIB = ROOT / "contracts" / "pact" / "src" / "lib.rs"
 DEFAULT_BUDGET = ROOT / "budget.toml"
 
 REQUIRED_LIMITS = ("instructions", "disk_read_bytes", "write_bytes")
+
+# record_verdict reads nothing from disk, so 0 is a real limit here: any read is a regression.
+ZERO_ALLOWED = ("disk_read_bytes",)
 
 # Exported entrypoints that are deliberately not budgeted (see budget.toml and
 # contracts/pact/src/test/budget.rs). Everything else must be in [tier_b].
@@ -108,6 +112,8 @@ def validate(budget: dict, entrypoints: list[str]) -> list[str]:
                     f"budget.toml: [tier_b].{key} is missing required limit '{metric}'"
                 )
         for metric, value in limits.items():
+            if metric in ZERO_ALLOWED and value == 0 and type(value) is int:
+                continue
             if not _is_positive_int(value):
                 errors.append(
                     f"budget.toml: [tier_b].{key}.{metric} must be a positive integer, got {value!r}"
@@ -149,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     budgeted = [name for name in entrypoints if name not in NON_BUDGETED_ENTRYPOINTS]
     exempt = [name for name in entrypoints if name in NON_BUDGETED_ENTRYPOINTS]
     print(
-        f"budget.toml: {len(budgeted)} budgeted entrypoints covered with positive limits: "
+        f"budget.toml: {len(budgeted)} budgeted entrypoints covered: "
         + ", ".join(budgeted)
     )
     if exempt:

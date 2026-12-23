@@ -32,9 +32,22 @@ source = "pactwright-deployer"   # stellar CLI identity (F-11)
 # `cargo budget-report` simulates single calls on a fresh deployment and pact calls need state.
 # Limits = network-declared resources x 1.15, rounded up; `scripts/bench-testnet.sh --check`
 # fails if a real transaction exceeds them. Evidence: docs/benchmarks/2026-10-28-testnet.json.
+# fee_stroops is the measured fee charged per transaction (docs/BENCHMARKS.md), summed by
+# scripts/bench-compare.py into full lifecycle totals.
 [tier_b]
-open           = { instructions = 1_240_000, disk_read_bytes = 310, write_bytes = 1_270 }
-record_verdict = { instructions = 1_900_000, disk_read_bytes = 1,   write_bytes = 910 }
-settle         = { instructions = 1_380_000, disk_read_bytes = 290, write_bytes = 1_450 }
-release        = { instructions = 1_190_000, disk_read_bytes = 150, write_bytes = 1_310 }
-close_meter    = { instructions = 2_350_000, disk_read_bytes = 290, write_bytes = 1_550 }
+open           = { instructions = 1_240_000, disk_read_bytes = 310, write_bytes = 1_270, fee_stroops = 181_442 }
+record_verdict = { instructions = 1_900_000, disk_read_bytes = 0,   write_bytes = 910,   fee_stroops = 8_791 }
+settle         = { instructions = 1_380_000, disk_read_bytes = 290, write_bytes = 1_450, fee_stroops = 12_059 }
+release        = { instructions = 1_190_000, disk_read_bytes = 150, write_bytes = 1_310, fee_stroops = 8_750 }
+close_meter    = { instructions = 2_350_000, disk_read_bytes = 290, write_bytes = 1_550, fee_stroops = 12_694 }
+
+# -- Fees (stroops of XLM) ---------------------------------------------------
+# Fee charged on testnet, from docs/benchmarks/2026-10-28-testnet.json and the
+# "Fee charged" column of docs/BENCHMARKS.md. Consumed by scripts/fee-ratio-check.py
+# (ROADMAP XC-32) to prove the settle fee stays under 0.5% of a 1 USDC pact.
+[fees_stroops]
+open           = 181_442
+record_verdict = 8_791
+settle         = 12_059
+release        = 8_750
+close_meter    = 12_694
