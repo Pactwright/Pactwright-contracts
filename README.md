@@ -197,7 +197,7 @@ Testnet only, pre-1.0. What "supported" means for this repo, and the version pol
 | M0 exact-refund mode | n/a | Not implemented | Lives in Pactwright-Kit seller middleware and the Accensa `RefundVault`. |
 | M1 `upto` partial-payment mode | n/a | Not implemented | Deliberately excluded; Pactwright ships two modes only (AGENTS.md §3). |
 | Facilitator x402 `pact` scheme | hosted on testnet | Untested | Merged upstream and exercised in Pactwright-Kit's CI, not this repo's. |
-| TypeScript SDK parity (`@pactwright/core`) | via `test-vectors/` | Untested | The vectors live here and `cargo test` asserts them; the SDK's matching assertions run in Pactwright-Kit's CI. |
+| TypeScript SDK parity (`@pactwright-kit/core`) | via `test-vectors/` | Untested | The vectors live here and `cargo test` asserts them; the SDK's matching assertions run in Pactwright-Kit's CI. |
 
 ## Quick start
 
