@@ -265,7 +265,8 @@ so read the [security model](SECURITY_MODEL.md) first.
 ## 📊 Benchmarks
 
 Two tiers, both in [docs/BENCHMARKS.md](BENCHMARKS.md), both measured on the deployed WASM
-`748b5dbcc800…35d1a4` on 2026-10-28 (soroban-sdk 28.0.0, stellar-cli 28.1.0).
+`748b5dbcc800…35d1a4` on 2026-10-28 (soroban-sdk 28.0.0, stellar-cli 28.1.0). They were
+re-measured on soroban-sdk 29.0.1 on 2026-12-23: same network resources, +0.1–0.2% local CPU.
 
 **Tier A — local, WASM mode, CI-blocking.** Each test resets the budget immediately before the call
 and asserts the call alone.
@@ -332,9 +333,9 @@ source of truth for intent; `Cargo.lock` only records what resolved — are:
 | Crate | Manifest dependency | Resolved in `Cargo.lock` |
 |---|---|---|
 | workspace ([`rust-toolchain.toml`](../rust-toolchain.toml)) | Rust `1.98.1`, target `wasm32v1-none`, components `rustfmt` + `clippy` | — |
-| workspace ([`Cargo.toml`](../Cargo.toml), `[workspace.dependencies]`) | `soroban-sdk = "28.0.0"` | 28.0.0 (host: `soroban-env-host` 28.0.2) |
-| `pactwright-pact` ([manifest](../contracts/pact/Cargo.toml)) | `soroban-sdk` (workspace); dev: `ed25519-dalek = "3.0.0"`, `stellar-strkey = "1.0.0"`, `bolero = "0.13"` | 28.0.0, 3.0.0, 1.0.0, 0.13.7 |
-| `pactwright-testutils` ([manifest](../contracts/testutils/Cargo.toml)) | `soroban-sdk` (workspace) with `testutils` | 28.0.0 |
+| workspace ([`Cargo.toml`](../Cargo.toml), `[workspace.dependencies]`) | `soroban-sdk = "29.0.1"` | 29.0.1 (host: `soroban-env-host` 29.0.1) |
+| `pactwright-pact` ([manifest](../contracts/pact/Cargo.toml)) | `soroban-sdk` (workspace); dev: `ed25519-dalek = "3.0.0"`, `stellar-strkey = "1.0.0"`, `bolero = "0.13"` | 29.0.1, 3.0.0, 1.0.0, 0.13.7 |
+| `pactwright-testutils` ([manifest](../contracts/testutils/Cargo.toml)) | `soroban-sdk` (workspace) with `testutils` | 29.0.1 |
 | `pact-sign` ([manifest](../tools/pact-sign/Cargo.toml)) | `soroban-sdk` (workspace, `testutils`), `ed25519-dalek = "3.0.0"`, `stellar-strkey = "1.0.0"` | as above |
 | `budget-macros` ([manifest](../contracts/pact/Cargo.toml)) | git dependency, `rev = "b2114411950455e85fbb07b7168fe4aa1a2a2ffe"` | 0.1.0 |
 | Tollcraft cost lint (CI pin, not a crate) | Action pinned to commit `c4a98e1b7d893b2538b68be8c10f7aa4cd499082`, `RUSTUP_TOOLCHAIN = nightly-2026-04-16` ([`cost-lint.yml`](../.github/workflows/cost-lint.yml)) | — |
@@ -378,12 +379,9 @@ Everything else in this file was verified by hand, on a stated date:
 
 What is **not** proven here, stated plainly:
 
-- **No Stellar protocol number is recorded in this repo.** `grep` over the markdown, TOML and workflow
-  files finds only generic references to "protocol upgrades"
-  ([budget.toml](../budget.toml), [docs/ARCHITECTURE.md](ARCHITECTURE.md),
-  [`docs/RUNBOOK-network-upgrade.md`](RUNBOOK-network-upgrade.md) — which asks for the protocol
-  version to be written down *after* an upgrade). The `soroban-sdk` 28.0.0 manifest pin is this repo's
-  whole compatibility statement; do not infer a protocol number from it.
+- **Protocols other than testnet's current one.** On 2026-12-23 every entrypoint ran on testnet at
+  protocol 30 with the `soroban-sdk` 29.0.1 build ([BENCHMARKS.md](BENCHMARKS.md)). Nothing was tested
+  against an earlier or later protocol.
 - No job runs `cargo deny`; [`deny.toml`](../deny.toml) holds the license allow-list and must be checked
   locally with `cargo deny check`.
 - The nightly x402 and facilitator paths run in Pactwright-Kit's CI, not here.
@@ -453,7 +451,7 @@ ISC and Unicode-3.0 — and `cargo deny check` is run locally, not by a CI job.
 
 | Component | Version (from the manifests) | How it is used | Ends up in the deployed WASM | License |
 |---|---|---|---|---|
-| [soroban-sdk](https://docs.rs/crate/soroban-sdk) | 28.0.0 | The contract framework | Yes | Apache-2.0 |
+| [soroban-sdk](https://docs.rs/crate/soroban-sdk) | 29.0.1 | The contract framework | Yes | Apache-2.0 |
 | Accensa [`ReceiptAnchor`, `RefundVault`](https://github.com/accensa/accensa-contracts) | v0.2.0 | Vendored WASM in [`vendor/wasm`](../vendor/wasm), hash-checked; used in integration tests and deployed as Pactwright's receipt anchor | Separate contract | MIT |
 | Tollcraft [budget-macros](https://github.com/Tollcraft/soroban-budget-assert) | git `rev = b211441…` (not on crates.io) | Per-call budget tests | No, tests only | MIT |
 | Tollcraft [soroban-cost-linter](https://github.com/Tollcraft/soroban-cost-linter) | CI Action, pinned to `c4a98e1…` | Cost lint | No, CI only | Apache-2.0 |

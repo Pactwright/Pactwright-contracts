@@ -48,7 +48,7 @@ pactwright-kit/core  ── npm ──▶ facilitator pact scheme (hashing + 402
 
 ```
 pactwright-contracts/
-├── Cargo.toml                    workspace; soroban-sdk 28.x pinned
+├── Cargo.toml                    workspace; soroban-sdk 29.x pinned
 ├── Cargo.lock
 ├── rust-toolchain.toml
 ├── budget.toml                   Tollcraft: cost-lint + budget-report baselines (× 1.15)

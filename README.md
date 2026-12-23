@@ -183,14 +183,14 @@ Testnet only, pre-1.0. What "supported" means for this repo, and the version pol
 | Component / target | Version | Status | Notes |
 |---|---|---|---|
 | Rust toolchain | 1.98.1, `wasm32v1-none` | Supported | Pinned in `rust-toolchain.toml`; `ci.yml` installs it via `rustup show` on every push and PR. |
-| `soroban-sdk` | 28.0.0 (manifest) | Supported | Builds, tests and produces the deployed WASM under this pin in `ci.yml`. |
-| `soroban-env-host` | 28.0.2 (resolved) | Supported | What the WASM-mode budget tests execute against. |
+| `soroban-sdk` | 29.0.1 (manifest) | Supported | Builds and tests under this pin in `ci.yml`. The WASM on testnet was built with 28.0.0. |
+| `soroban-env-host` | 29.0.1 (resolved) | Supported | What the WASM-mode budget tests execute against. |
 | `stellar-cli` | 28.1.0 | Supported | `ci.yml` installs this exact release; `DEPLOYMENTS.md` records the deploy. |
 | Cost-lint build toolchain | `nightly-2026-04-16` | Supported | Forced by `cost-lint.yml` because the Action builds its lint library from this repo's root. |
 | Tollcraft `budget-macros` | git `rev b211441…` | Supported | Pinned in `contracts/pact/Cargo.toml`; the budget tests run in `ci.yml`. |
-| Older `soroban-sdk` / older protocol | < 28 | Untested | No pin, no CI job, no measurement recorded in this repo. |
-| Future `soroban-sdk` / protocol upgrades | > 28 | Untested | Budget baselines must be re-measured on upgrade (XC-04, runbook). |
-| Stellar protocol number | not recorded here | Untested | This repo states no protocol version; the SDK pin is the only compatibility statement. |
+| Older `soroban-sdk` / older protocol | < 29 | Untested | No longer built in CI. 28.0.0 costs are kept in [docs/BENCHMARKS.md](docs/BENCHMARKS.md). |
+| Future `soroban-sdk` / protocol upgrades | > 29 | Untested | Budget baselines must be re-measured on upgrade (XC-04, runbook). |
+| Stellar protocol number | 30 (testnet, 2026-12-23) | Supported | Every entrypoint was run on testnet at this protocol with the SDK 29 build; see [docs/BENCHMARKS.md](docs/BENCHMARKS.md). |
 | Stellar testnet | `CDUXJJUN…MFEV6` | Supported | Deployed 2026-10-28; every entrypoint exercised by real transactions. Verified by hand and by the manual `bench-testnet.yml`, not by a push gate. |
 | Stellar pubnet / mainnet | n/a | Not implemented | Follows the audit (P8-03); `deployments/pubnet.env` holds empty inputs only. |
 | M2 escrow mode (this contract) | n/a | Supported | Verdict, metered, deadline and release paths tested in `ci.yml` and on-chain. |
@@ -266,7 +266,7 @@ cargo test -p pact-sign       # every hash and signature against the published v
 
 ```bash
 # 1. The build is reproducible: compare with the release asset and the deployed contract
-scripts/build.sh                      # prints 748b5dbcc800…35d1a4
+git checkout v0.1.0-rc.1 && scripts/build.sh   # prints 748b5dbcc800…35d1a4; main now builds different code
 gh release download v0.1.0-rc.1 -R Pactwright/Pactwright-contracts -p '*.sha256' -O -
 
 # 2. The deployed configuration (read-only simulation, no fees)

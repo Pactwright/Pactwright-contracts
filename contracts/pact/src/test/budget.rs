@@ -3,7 +3,8 @@
 //! `pact` runs as the compiled WASM (`scripts/build.sh` first), the budget is reset right before
 //! the measured call, and `budget-macros` asserts CPU instructions and memory bytes for that
 //! call only. Limits are the measured value × 1.15, rounded up (budget.toml convention); the
-//! measurements and the WASM hash they were taken on are recorded in docs/BENCHMARKS.md.
+//! measurements and the WASM hash they were taken on are recorded in docs/BENCHMARKS.md, which also
+//! has the soroban-sdk 29.0.1 values (within the same limits).
 //! Raise a limit only deliberately, explaining the increase in the PR.
 
 use budget_macros::budget_lt;
