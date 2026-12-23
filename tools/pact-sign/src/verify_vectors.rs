@@ -283,8 +283,7 @@ fn verify_condition_hash(case: &Value) -> Result<(), String> {
         .get("condition")
         .ok_or_else(|| "missing input field `condition`".to_string())?;
     let canonical = expected(case, "canonical")?;
-    let normalized = serde_json::to_string(condition)
-        .map_err(|e| format!("could not canonicalize condition: {e}"))?;
+    let normalized = crate::condition_hash::canonical_json(condition);
     check_eq("canonical", &normalized, canonical)?;
     let digest = hex::encode(crate::merkle::sha256(canonical.as_bytes()));
     check_eq("output", &digest, expected(case, "output")?)

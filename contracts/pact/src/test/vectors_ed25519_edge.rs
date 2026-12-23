@@ -1,4 +1,4 @@
-//! Ed25519 edge-case rejection tests (ROADMAP C-58, issue #180).
+//! Ed25519 edge-case rejection tests (ROADMAP C-90, issue #180).
 //!
 //! Locks in how the Soroban host and the `pact` entrypoints reject malformed signatures and
 //! degenerate public keys. Every invalid input must fail closed: the call is rejected, the pact

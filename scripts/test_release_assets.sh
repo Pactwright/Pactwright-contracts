@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release asset packaging test (ROADMAP C-59, issue #185).
+# Release asset packaging test (ROADMAP C-91, issue #185).
 #
 # Runs scripts/release-assets.sh in a temporary sandbox with stub build/bindings steps, then
 # checks the manifest, the pact WASM magic header, the checksum file and every

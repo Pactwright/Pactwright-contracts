@@ -1,4 +1,4 @@
-//! Maximum-batch Merkle test (ROADMAP C-57, issue #179).
+//! Maximum-batch Merkle test (ROADMAP C-89, issue #179).
 //!
 //! `ARCHITECTURE_ESSENTIALS` §10 caps `anchor_batch` at 1,000 leaves. This suite builds one
 //! deterministic 1,000-leaf sorted-pair SHA-256 tree, checks inclusion proofs for the first,

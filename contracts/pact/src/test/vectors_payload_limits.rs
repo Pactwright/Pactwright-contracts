@@ -1,4 +1,4 @@
-//! Bounded-size delivery payload tests (ROADMAP C-60, issue #186).
+//! Bounded-size delivery payload tests (ROADMAP C-92, issue #186).
 //!
 //! Documents safe payload limits for integrators: SHA-256 hashing of delivery bodies from 1 B to
 //! 64 KiB, the SHA-256 block boundaries (55, 56 and 64 bytes), delivery-message derivation and
