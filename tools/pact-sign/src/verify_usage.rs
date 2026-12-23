@@ -32,7 +32,7 @@ fn parse_input(args: &[String]) -> Result<(String, String, String), CliError> {
     parse_verify_args(args, PAYLOAD_FLAGS)
 }
 
-fn parse_voucher(env: &Env, root: &Json) -> Result<UsageVoucher, CliError> {
+pub(crate) fn parse_voucher(env: &Env, root: &Json) -> Result<UsageVoucher, CliError> {
     let object = unwrap_payload(root, "UsageVoucher")?;
     let pact_id = required_hex32(object, "pact_id")?;
     let units_text = required_text(object, "units")?;

@@ -4,7 +4,7 @@
 use std::{collections::BTreeSet, process::Command};
 
 const README: &str = include_str!("../README.md");
-const GLOBAL_FLAGS: &[&str] = &["--json", "--help", "-h"];
+const GLOBAL_FLAGS: &[&str] = &["--json", "--help", "-h", "--version", "-V"];
 
 fn pact_sign(args: &[&str]) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_pact-sign"))

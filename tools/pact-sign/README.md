@@ -34,6 +34,7 @@ cargo install --locked --path tools/pact-sign # puts pact-sign on PATH
 - `pact-id`, `verdict` and `usage` take `--stdin` instead of positional arguments and read one
   JSON object (at most 1 MiB) from standard input. Numbers may be JSON numbers or strings.
 - `--help`/`-h` after a command prints that command's usage; `pact-sign --help` lists them all.
+- `--version` (or `-V`) prints `pact-sign <version>` and exits 0.
 
 ## Global flags
 
@@ -41,6 +42,7 @@ cargo install --locked --path tools/pact-sign # puts pact-sign on PATH
 |---|---|
 | `--json` | Report a failure as one JSON object on stderr instead of a `pact-sign: ...` line. `inspect-cert` also prints its result as JSON. Accepted before or after the command. |
 | `--help`, `-h` | Print help and exit 0. |
+| `--version`, `-V` | Print `pact-sign <version>` and exit 0. |
 
 `verify-verdict` and `verify-usage` already use `--json <payload>` as a named payload argument,
 and keep it: there `--json` followed by a value is the payload, and a trailing `--json` (or one
@@ -90,6 +92,22 @@ Computes `sha256(xdr(contract) ‖ xdr(buyer) ‖ xdr(seller) ‖ nonce ‖ cond
 ```console
 $ pact-sign pact-id CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF 7 0202020202020202020202020202020202020202020202020202020202020202
 6996f442b94d149966f9f2fc77b4d1a7b5ede1ccb22668b67256f9322e175522
+```
+
+### `condition-hash`
+
+```text
+pact-sign condition-hash (--file <path> | --stdin)
+```
+
+Computes the Witness `conditionHash()`: the SHA-256 (lowercase hex) of the condition as
+canonical JSON — object keys sorted by code point, arrays in order, no whitespace, UTF-8
+strings with only quotes, backslashes and control characters escaped. The input is either the
+condition object itself or a wrapper `{"condition": {...}}` such as a vector case's `input`.
+
+```console
+$ echo '{"kind":"document.translation","criteria":"meaning_preserved","sourceLanguage":"es","targetLanguage":"en"}' | pact-sign condition-hash --stdin
+200316035f8c3b5aabf99e3c7dc8c19d634fee2c822a1451179e226ed7d178f6
 ```
 
 ### `verdict`
@@ -245,6 +263,34 @@ $ pact-sign verify-merkle --leaf 01010101010101010101010101010101010101010101010
 valid: Merkle proof verified (root 1d0cafe12ca55e5e8d0903a1847cffae908539b86fee1c52418b2cd453479e7c)
 ```
 
+### `build-merkle`
+
+```text
+pact-sign build-merkle --leaves <file>
+```
+
+Builds a sorted-pair SHA-256 Merkle tree from a batch of 64-hex leaf hashes and prints
+`{ root, count, proofs: [{ leaf, proof }] }` as JSON, in input order. `--leaves` reads one hash
+per line, or a JSON array of hex strings. A batch accepts 1 to 1000 leaves (`ARCHITECTURE_ESSENTIALS.md`
+§10); an empty batch, more than 1000 leaves, bad hex and malformed JSON exit 1, and an
+unreadable file exits 3. Every printed proof verifies with `verify-merkle`. Duplicate leaves
+keep their positions, so repeated runs print identical output.
+
+```console
+$ printf '0101010101010101010101010101010101010101010101010101010101010101\n0202020202020202020202020202020202020202020202020202020202020202\n0303030303030303030303030303030303030303030303030303030303030303\n0404040404040404040404040404040404040404040404040404040404040404\n' > leaves.txt
+$ pact-sign build-merkle --leaves leaves.txt
+{
+  "root": "1d0cafe12ca55e5e8d0903a1847cffae908539b86fee1c52418b2cd453479e7c",
+  "count": 4,
+  "proofs": [
+    {"leaf": "0101010101010101010101010101010101010101010101010101010101010101", "proof": ["0202020202020202020202020202020202020202020202020202020202020202", "505a9c6ac70bdffa46248e2025483f9fe997a0e31ed25559e448b73b7e02b9bd"]},
+    {"leaf": "0202020202020202020202020202020202020202020202020202020202020202", "proof": ["0101010101010101010101010101010101010101010101010101010101010101", "505a9c6ac70bdffa46248e2025483f9fe997a0e31ed25559e448b73b7e02b9bd"]},
+    {"leaf": "0303030303030303030303030303030303030303030303030303030303030303", "proof": ["0404040404040404040404040404040404040404040404040404040404040404", "f818afd37a6dc3bc92fb44731011277006db4efa6e9023cd7468c02335d22a4d"]},
+    {"leaf": "0404040404040404040404040404040404040404040404040404040404040404", "proof": ["0303030303030303030303030303030303030303030303030303030303030303", "f818afd37a6dc3bc92fb44731011277006db4efa6e9023cd7468c02335d22a4d"]}
+  ]
+}
+```
+
 ### `inspect-cert`
 
 ```text
@@ -321,3 +367,109 @@ $ pact-sign stroops --from-stroops 1
 $ pact-sign stroops --to-stroops 0.00000001
 pact-sign: decimal amount `0.00000001` has 8 fractional digits; stroops allow at most 7
 ```
+
+### `verify-envelope-hash`
+
+```text
+pact-sign verify-envelope-hash --file <envelope.json> [--expected <64-hex>] [--print-only]
+```
+
+Checks that a downloaded Witness `verdict-v1` envelope hashes to the 32-byte `envelope_hash`
+recorded on-chain. The digest is SHA-256 of the **canonical** envelope JSON: object keys sorted,
+no insignificant whitespace, compact separators. A 1-byte whitespace change (or a key reorder) in
+the raw file therefore does not change the digest; a changed key name or value does. `--file -`
+reads the envelope from stdin. `--expected` is compared case-insensitively and must be exactly 64
+hex characters. `--print-only` prints the computed digest (and still checks `--expected` when
+both are given). On a match it prints `valid` (exit 0); a mismatch exits 2. Exit 1 for malformed
+JSON, an envelope that is not a non-empty JSON object, or a bad `--expected`; exit 3 when the
+file cannot be read.
+
+This follows the spec (`envelope_hash` is the SHA-256 of the canonical envelope). The hosted verifier
+still records the envelope's `proofHash` instead (Kit ADR-018, V-13), so envelopes it issued before
+that change report a mismatch here.
+
+where `envelope.json` is
+
+```json
+{
+  "version": "verdict-v1",
+  "verdict": "allow",
+  "pact_id": "0101010101010101010101010101010101010101010101010101010101010101",
+  "condition_hash": "0202020202020202020202020202020202020202020202020202020202020202",
+  "envelope_hash": "0303030303030303030303030303030303030303030303030303030303030303",
+  "amount": "7500000",
+  "issued_ledger": 123456,
+  "model": "witness-v1",
+  "uri": "https://example.com/envelope.json"
+}
+```
+
+```console
+$ pact-sign verify-envelope-hash --file envelope.json --print-only
+5fad587dc6ae7071d2f9f378601f4bab5b146568c54a6cd4d44ade095cbb90fd
+$ pact-sign verify-envelope-hash --file envelope.json --expected 5FAD587DC6AE7071D2F9F378601F4BAB5B146568C54A6CD4D44ADE095CBB90FD
+valid
+```
+
+### `diff-vectors`
+
+```text
+pact-sign diff-vectors <dir_a> <dir_b>
+```
+
+Compares every top-level `*.json` file in two vector directories, matching files by name and
+cases by `name` (or `id` when `name` is absent). JSON objects are compared order-independently, so
+a key reorder or whitespace change is not reported as drift. Output lists each differing file,
+removed cases (`- case`), added cases (`+ case`) and changed fields (`~ case` with the old and
+new value); a file present in only one directory is flagged explicitly as `- file only in` or
+`+ file only in`. Exits 0 when identical, 2 when anything differs, 1 for malformed input and 3
+when a directory cannot be read. Non-JSON files (such as `README.md`) are ignored.
+
+```console
+$ pact-sign diff-vectors test-vectors test-vectors
+diff-vectors: test-vectors -> test-vectors
+identical (9 JSON files)
+```
+
+### `compute-pact-id`
+
+```text
+pact-sign compute-pact-id --contract <C...> --buyer <G...|C...> --seller <G...|C...> \
+  (--idempotency-key <text> | --nonce <u64>) --condition-hash <hex> [--json]
+```
+
+Prints the nonce, condition hash and pact id from labelled inputs. With `--json` it also prints the XDR
+of each input and the full hash preimage, to find which side of a mismatch differs. Use `pact-id` in
+scripts that only need the id.
+
+### `compute-receipt-leaf`
+
+```text
+pact-sign compute-receipt-leaf --pact-id <hex> --transition paid|settled|released|refunded \
+  --to-seller <stroops> --to-buyer <stroops> [--envelope-hash <hex>] --ledger <u32> [--json]
+pact-sign compute-receipt-leaf --input <json|@file> [--json]
+```
+
+Recomputes the receipt leaf of a terminal transition. Leave out `--envelope-hash` when the pact has none;
+the leaf then uses 32 zero bytes. `--input` takes a `test-vectors/receipt_leaf.json` case.
+
+### `decode-xdr`
+
+```text
+pact-sign decode-xdr --type verdict|usage|open-params (--xdr <base64|hex> | --file <path>) \
+  [--encoding auto|hex|base64]
+```
+
+Decodes the ScVal XDR of a `VerdictAttestation`, `UsageVoucher` or `OpenParams` to JSON. Truncated input,
+trailing bytes and the wrong type are errors.
+
+### `batch-verify`
+
+```text
+pact-sign batch-verify --kind verdict|usage --input <file|->
+```
+
+Verifies one signed record per line, each like
+`{"attestation": {...}, "signature": "<hex>", "public_key": "<hex>"}` (`voucher` for usage), and prints a
+JSON summary with the line number and reason of every failure. Exits 0 when all verify and 2 when any does
+not.
