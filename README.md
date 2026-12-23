@@ -197,7 +197,7 @@ Testnet only, pre-1.0. What "supported" means for this repo, and the version pol
 | M0 exact-refund mode | n/a | Not implemented | Lives in Pactwright-Kit seller middleware and the Accensa `RefundVault`. |
 | M1 `upto` partial-payment mode | n/a | Not implemented | Deliberately excluded; Pactwright ships two modes only (AGENTS.md §3). |
 | Facilitator x402 `pact` scheme | hosted on testnet | Untested | Merged upstream and exercised in Pactwright-Kit's CI, not this repo's. |
-| TypeScript SDK parity (`@pactwright/core`) | via `test-vectors/` | Untested | The vectors live here and `cargo test` asserts them; the SDK's matching assertions run in Pactwright-Kit's CI. |
+| TypeScript SDK parity (`@pactwright-kit/core`) | via `test-vectors/` | Untested | The vectors live here and `cargo test` asserts them; the SDK's matching assertions run in Pactwright-Kit's CI. |
 
 ## Quick start
 
@@ -281,7 +281,7 @@ More scripts (benchmarks, bindings, release assets, vectors) are listed in [docs
 
 ## Community and maintainers
 
-- Discord: [discord.gg/4WFU6fwPe](https://discord.gg/4WFU6fwPe)
+- Discord: [discord.com/invite/CpgrrhPeC](https://discord.com/invite/CpgrrhPeC)
 - Telegram: [t.me/Pactwright](https://t.me/Pactwright)
 - Issues and task work: [Pactwright-contracts issues](https://github.com/Pactwright/Pactwright-contracts/issues)
   (pick one labelled `Stellar Wave`; `core-team-only` issues are not open to outside contributors).
@@ -295,7 +295,7 @@ More scripts (benchmarks, bindings, release assets, vectors) are listed in [docs
 
 | Maintainer | Role | Scope |
 |---|---|---|
-| Allison ([@mallison031](https://github.com/mallison031)) | Lead maintainer; reach out on [Telegram](https://t.me/Pactwright) or [Discord](https://discord.gg/4WFU6fwPe) | Everything |
+| Allison ([@mallison031](https://github.com/mallison031)) | Lead maintainer; reach out on [Telegram](https://t.me/Pactwright) or [Discord](https://discord.com/invite/CpgrrhPeC) | Everything |
 | [`@Pactwright/maintainers`](https://github.com/orgs/Pactwright/teams/maintainers) | Repository maintainers | Everything ([CODEOWNERS](.github/CODEOWNERS)) |
 | [`@Pactwright/core`](https://github.com/orgs/Pactwright/teams/core) | Core team | `lifecycle.rs`, `verdict.rs`, `meter.rs`, `hashing.rs`, `test-vectors/`, `tools/pact-sign/`, `vendor/wasm/`, `deployments/` |
 

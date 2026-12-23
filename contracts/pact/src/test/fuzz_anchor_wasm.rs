@@ -1,5 +1,5 @@
 //! Bolero property tests for the sorted-pair Merkle tree against the vendored `ReceiptAnchor`
-//! WASM (ROADMAP C-57, issue #203).
+//! WASM (ROADMAP C-100, issue #203).
 //!
 //! Each iteration builds a random tree of 1..32 leaves, anchors its root with the real
 //! `ReceiptAnchor` contract from `vendor/wasm/receipt_anchor.wasm`, and checks that every leaf

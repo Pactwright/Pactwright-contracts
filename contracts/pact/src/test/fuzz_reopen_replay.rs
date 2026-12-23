@@ -1,4 +1,4 @@
-//! Bolero property tests for reopen replay protection (ROADMAP C-59, issue #205).
+//! Bolero property tests for reopen replay protection (ROADMAP C-102, issue #205).
 //!
 //! A pact is driven to each state (`Funded`, `Allowed`, `Denied`, `Settled`, `Released`) and
 //! `open` is attempted again with the same `(buyer, seller, nonce, condition_hash)`. Every

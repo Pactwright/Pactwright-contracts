@@ -1,4 +1,4 @@
-//! Bolero property tests for the authorization matrix (ROADMAP C-60, issue #206).
+//! Bolero property tests for the authorization matrix (ROADMAP C-103, issue #206).
 //!
 //! A caller is chosen from `{buyer, seller, admin, stranger}` and invokes `settle`,
 //! `close_meter`, `release`, `set_verifier` or `extend_pact_ttl` with explicit `mock_auths` for

@@ -1,4 +1,4 @@
-//! Fuzz-style parser tests for `pact-sign` (ROADMAP C-58, issue #204).
+//! Fuzz-style parser tests for `pact-sign` (ROADMAP C-101, issue #204).
 //!
 //! Feeds random byte slices, truncated JSON, oversized integers, invalid hex, odd-length hex and
 //! deeply nested JSON into the binary and asserts that every malformed input exits with a clean
